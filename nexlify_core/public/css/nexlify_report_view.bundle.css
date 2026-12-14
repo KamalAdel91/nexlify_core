@@ -396,3 +396,8 @@ body:not(.nxv-pending) .nxv-skel { display: none !important; }
 .nxv-set-line.row { margin: 0 0 8px; flex-wrap: nowrap; }
 .nxv-set-line.row > [class*="col"] { padding-inline: 4px; min-width: 0; }
 .nxv-set-line.row > [class*="col"]:first-child { padding-inline-start: 0; }
+
+/* the report's row check boxes (a report that picks rows), before the row number; a ticked row as in Frappe's table */
+.nxv-grid .nxv-check { margin: 0 6px 0 0; vertical-align: middle; cursor: pointer; }
+.nxv-corner .nxv-check { margin: 0 2px 0 6px; }
+.nxv-grid tr.nxv-checked > td { background: var(--highlight-color, var(--subtle-fg)); }

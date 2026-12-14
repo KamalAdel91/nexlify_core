@@ -294,6 +294,7 @@ frappe.provide("nexlify.report_view");
 			if (this.show_total && data.length) data.pop();
 			// a tree only when this run has levels: a report that turns its tree on for a filter is a plain table without it
 			this.is_tree = !!qr.tree_report && data.some((r) => (r.indent || 0) > 0);
+			this.checks = uses_row_checkboxes(qr);
 			this.link_tree(data);
 			this.rows = data;
 			const keys = this.report_columns.map((c) => c.fieldname);
@@ -1132,7 +1133,7 @@ frappe.provide("nexlify.report_view");
 		// the first N columns (and the row numbers) stay in place: each sticks at the width of what is before it
 		frozen() {
 			const n = Math.min(this.layout.freeze || 0, this.cols.length);
-			let off = 50;
+			let off = this.idx_w();
 			this.fz = this.cols.map((c, ci) => {
 				if (ci >= n) return null;
 				const a = { off, last: ci === n - 1 };
@@ -1148,6 +1149,28 @@ frappe.provide("nexlify.report_view");
 			return html.replace(/^<(td|th)/, `<$1 data-fz="${a.last ? "last" : "1"}" style="inset-inline-start:${a.off}px"`);
 		}
 
+		// the row numbers' column; wider with the report's row check boxes
+		idx_w() {
+			return this.checks ? 72 : 50;
+		}
+
+		// a report that picks rows (its chart draws the ticked rows, its buttons act on them) gets a check box
+		// on each row: the ticks are kept in Frappe's own table, so the report's code reads and hears them as before
+		rowmanager() {
+			const dt = this.qr.datatable;
+			return this.checks && dt && dt.rowmanager ? dt.rowmanager : null;
+		}
+
+		is_checked(r) {
+			const rm = this.rowmanager();
+			return !!(rm && rm.checkMap && rm.checkMap[r.__nxi] === 1);
+		}
+
+		check_html(r) {
+			if (!this.checks || r.__nxg || r.__nxfoot) return "";
+			return `<input type="checkbox" class="nxv-check" data-check="${r.__nxi}" ${this.is_checked(r) ? "checked" : ""} aria-label="${__("Select row")}">`;
+		}
+
 		fz_idx(html) {
 			return this.fz_on ? html.replace(/^<(td|th)/, '<$1 data-fz="1" style="inset-inline-start:0"') : html;
 		}
@@ -1155,9 +1178,9 @@ frappe.provide("nexlify.report_view");
 		render_head() {
 			this.$wrap.toggleClass("nxv-compact", !!this.layout.density);
 			this.frozen();
-			const width = 50 + this.cols.reduce((s, c) => s + c.width, 0);
+			const width = this.idx_w() + this.cols.reduce((s, c) => s + c.width, 0);
 			this.grid.style.width = width + "px";
-			this.grid.querySelector("colgroup").innerHTML = `<col style="width:50px">` + this.cols.map((c) => `<col style="width:${c.width}px">`).join("");
+			this.grid.querySelector("colgroup").innerHTML = `<col style="width:${this.idx_w()}px">` + this.cols.map((c) => `<col style="width:${c.width}px">`).join("");
 			const sorts = this.state.sorts;
 			const head = this.cols
 				.map((c, ci) => {
@@ -1176,8 +1199,9 @@ frappe.provide("nexlify.report_view");
 			const can = !!((this.grouped_by || []).length || this.tree_on());
 			const off = can ? "" : " disabled";
 			const xtip = (t) => (can ? t : __("Group the rows to open or close them"));
+			const all = this.checks ? `<input type="checkbox" class="nxv-check" data-check-all="1" aria-label="${__("Select all")}">` : "";
 			const corner = this.fz_idx(
-				`<th class="nxv-idx nxv-corner"><span class="nxv-corner-btns"><button type="button" data-xall="1" title="${xtip(__("Expand All"))}" aria-label="${__("Expand All")}"${off}>${icon("chevrons-up-down")}</button><button type="button" data-xall="0" title="${xtip(__("Collapse All"))}" aria-label="${__("Collapse All")}"${off}>${icon("chevrons-down-up")}</button></span></th>`
+				`<th class="nxv-idx nxv-corner"><span class="nxv-corner-btns">${all}<button type="button" data-xall="1" title="${xtip(__("Expand All"))}" aria-label="${__("Expand All")}"${off}>${icon("chevrons-up-down")}</button><button type="button" data-xall="0" title="${xtip(__("Collapse All"))}" aria-label="${__("Collapse All")}"${off}>${icon("chevrons-down-up")}</button></span></th>`
 			);
 			// compact rows, and back
 			const dense = !!this.layout.density;
@@ -1246,8 +1270,9 @@ frappe.provide("nexlify.report_view");
 				: this.own_total(r)
 				? "nxv-tot"
 				: "";
-			const idx = this.fz_idx(`<td class="nxv-idx">${no || ""}</td>`);
-			return `<tr class="${cls}" data-v="${v}">${idx}${this.cols.map((c, ci) => this.fz_cell(this.cell(r, c, ci), ci)).join("")}</tr>`;
+			const idx = this.fz_idx(`<td class="nxv-idx">${this.check_html(r)}${no || ""}</td>`);
+			const on = this.checks && !r.__nxg && !r.__nxfoot && this.is_checked(r) ? " nxv-checked" : "";
+			return `<tr class="${cls}${on}" data-v="${v}">${idx}${this.cols.map((c, ci) => this.fz_cell(this.cell(r, c, ci), ci)).join("")}</tr>`;
 		}
 
 		// only the rows near the screen are drawn; drawn rows never change, so nothing shakes
@@ -1321,11 +1346,11 @@ frappe.provide("nexlify.report_view");
 			const top = head + v * this.row_h;
 			if (top - head < sc.scrollTop) sc.scrollTop = top - head;
 			else if (top + this.row_h > sc.scrollTop + sc.clientHeight - foot) sc.scrollTop = top + this.row_h - sc.clientHeight + foot;
-			let left = 50;
+			let left = this.idx_w();
 			for (let i = 0; i < c; i++) left += this.cols[i].width;
 			const right = left + this.cols[c].width;
 			// what stays on the left: the row numbers and the frozen columns
-			let fixed = 50;
+			let fixed = this.idx_w();
 			(this.fz || []).forEach((a, i) => {
 				if (a && a.last) fixed = a.off + this.cols[i].width;
 			});
@@ -1556,7 +1581,7 @@ frappe.provide("nexlify.report_view");
 				const width = Math.max(50, resizing.w + (frappe.utils.is_rtl() ? resizing.x - e.clientX : e.clientX - resizing.x));
 				resizing.col.style.width = width + "px";
 				this.cols[resizing.ci].width = width;
-				grid.style.width = 50 + this.cols.reduce((s, c) => s + c.width, 0) + "px";
+				grid.style.width = this.idx_w() + this.cols.reduce((s, c) => s + c.width, 0) + "px";
 			};
 			this.on_up = () => {
 				if (!resizing) return;
@@ -1585,6 +1610,18 @@ frappe.provide("nexlify.report_view");
 				// anything else (and Ctrl/Shift/middle clicks) the way the browser and Frappe's router open it
 				const a = e.target.closest("a[data-doctype][data-name]");
 				if (a) return this.open_link(e, a);
+				const ck = e.target.closest("[data-check], [data-check-all]");
+				if (ck) {
+					const rm = this.rowmanager();
+					if (!rm) return;
+					if (ck.dataset.checkAll) {
+						rm.checkAll(ck.checked);
+						return this.render_body(true);
+					}
+					rm.checkRow(+ck.dataset.check, ck.checked);
+					ck.closest("tr").classList.toggle("nxv-checked", ck.checked);
+					return;
+				}
 				if (e.target.closest("[data-density]")) {
 					this.layout.density = this.layout.density ? 0 : 1;
 					this.refresh(true);
@@ -1722,8 +1759,8 @@ frappe.provide("nexlify.report_view");
 			page.add_inner_button(__("Group By"), () => qr.__nxv && qr.__nxv.cols && open_settings(qr.__nxv, "group")).addClass("nxr-group-btn");
 		}
 		// the buttons stay while the report opens or runs (they never come and go): only a report shown in
-		// Frappe's table (one with row check boxes, or too many rows) has none
-		const on = !uses_row_checkboxes(qr) && !too_big(qr);
+		// Frappe's table (one with too many rows) has none
+		const on = !too_big(qr);
 		const $ours = page.inner_toolbar.find(".nxr-layout-btn, .nxr-group-btn");
 		$ours.toggleClass("hide", !on);
 		// after the report's own buttons, as they always were
@@ -2625,7 +2662,7 @@ frappe.provide("nexlify.report_view");
 		return (qr.data || []).length > (cint(frappe.boot.sysdefaults.max_report_rows) || 100000);
 	}
 
-	// reports that pick rows with Frappe's checkbox column keep Frappe's table: their buttons read it
+	// reports that pick rows with Frappe's checkbox column: the view shows a check box on each row
 	function uses_row_checkboxes(qr) {
 		try {
 			const get = qr.report_settings && qr.report_settings.get_datatable_options;
@@ -2644,7 +2681,7 @@ frappe.provide("nexlify.report_view");
 		const v = qr.__nxv;
 		// the view will show this report: Frappe's table stays out of sight from the start (while the report
 		// runs Frappe shows a message, and its table would show for a moment before the view)
-		const ours = !uses_row_checkboxes(qr) && !too_big(qr);
+		const ours = !too_big(qr);
 		qr.$report.toggleClass("nxv-hidden", ours);
 		try {
 			sections(qr);

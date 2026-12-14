@@ -91,3 +91,18 @@ class TestLineColumnsExport(IntegrationTestCase):
 		result = [{"voucher_no": invoice.name, "voucher_type": "Sales Invoice"}, {"voucher_no": "PE-X", "voucher_type": "Payment Entry"}]
 		found = self.fill([column], result)
 		self.assertEqual(found[("Sales Invoice", column["fieldname"])], {invoice.name: invoice.customer})
+
+
+class TestColumnsShown(IntegrationTestCase):
+	def test_the_export_has_the_views_columns_in_its_order_and_names(self):
+		from nexlify_core.overrides.line_columns_export import place_columns
+
+		data = frappe._dict(
+			columns=[{"fieldname": "a", "label": "A"}, {"fieldname": "b", "label": "B"}, {"fieldname": "c", "label": "C"}, {"fieldname": "d", "label": "D"}],
+			result=[{"a": 1, "b": 2, "c": 3, "d": 4}, [1, 2, 3, 4]],
+		)
+		# c moved first, b hidden, a renamed; d was not known to the view yet
+		place_columns(data, {"order": ["c", "a"], "hidden": ["b"], "labels": {"a": "First"}})
+		self.assertEqual([c["fieldname"] for c in data.columns], ["c", "a", "d"])
+		self.assertEqual(data.columns[1]["label"], "First")
+		self.assertEqual(data.result[1], [3, 1, 4])

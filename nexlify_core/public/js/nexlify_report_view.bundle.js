@@ -707,6 +707,21 @@ frappe.provide("nexlify.report_view");
 			return cols.length ? cols : this.columns.slice(0, 1);
 		}
 
+		// the columns shown, in their order and with their names, kept in the user's settings of the report:
+		// Frappe's Export writes the file with them (nexlify_core.overrides.line_columns_export)
+		save_shown() {
+			const order = this.cols.map((c) => c.fieldname);
+			const shown = {
+				order,
+				hidden: this.columns.map((c) => c.fieldname).filter((f) => !order.includes(f)),
+				labels: Object.fromEntries(this.cols.map((c) => [c.fieldname, c.label])),
+			};
+			const json = JSON.stringify(shown);
+			if (json === this.shown_json) return;
+			this.shown_json = json;
+			frappe.model.user_settings.save(this.report_name, "nexlify_export", shown);
+		}
+
 		col_of(f) {
 			return this.columns.find((x) => x.fieldname === f);
 		}
@@ -1106,6 +1121,7 @@ frappe.provide("nexlify.report_view");
 			// a total in several currencies is longer than the rows: its columns grow to show it whole (the user's
 			// own widths stay)
 			if (this.fit_totals()) this.cols = this.build_cols();
+			this.save_shown();
 			if (!keep_scroll) this.scroller.scrollTop = 0;
 			this.render_head();
 			this.render_body(true);

@@ -79,6 +79,11 @@ doc_events = {
 	"Nexlify Dashboard Filter": {
 		"on_update": "nexlify_core.dashboard_filter_injector.on_dashboard_filter_config_save",
 	},
+	# Themes: a new user starts with the site's mode (light, dark) and dock
+	"User": {
+		"before_insert": "nexlify_core.nexlify_core.themes.give_new_user",
+		"after_insert": "nexlify_core.nexlify_core.themes.remember_given",
+	},
 	# Keep Each Line in the Ledger: a line's row gets the line's words when saved; each invoice posted is
 	# checked, and the site is told when it stops working
 	"GL Entry": {"before_insert": "nexlify_core.overrides.ledger_lines.put_line_words"},

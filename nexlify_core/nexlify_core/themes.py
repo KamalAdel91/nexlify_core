@@ -5,7 +5,7 @@ A theme is a *business* theme (a bookkeeping app's desk: dark sidebar, white pag
 a drawing over Frappe's own surfaces), each in a light and a dark version. The
 user's choice is kept as their default `nexlify_theme`, so it follows them to every device. A user
 with no choice gets the site's default (Nexlify Theme Settings > Default Theme, else `DEFAULT`);
-"none" is Frappe as it is, chosen on purpose. The same settings turn the themes off for the whole
+"frappe" is Frappe's original look, chosen on purpose. The same settings turn the themes off for the whole
 site. The themes themselves are in public/js/nexlify_themes.bundle.js and
 public/css/nexlify_themes.bundle.css.
 """
@@ -18,7 +18,7 @@ from frappe import _
 BUSINESS = ("ledger", "slate", "indigo", "teal", "ember", "mono", "custom")
 STYLES = ("warm", "rose", "ocean", "prism", "sage", "mint", "linen", "mist")
 SCENES = ("sakura", "candy", "lavender", "nile", "sahel", "desert", "ramadan", "forest", "aurora", "night")
-NONE = "none"
+NONE = "frappe"
 DEFAULT = "ledger"
 THEMES = BUSINESS + STYLES + SCENES + (NONE,)
 
@@ -30,16 +30,20 @@ def boot_settings():
 	enabled = settings.get("enabled")
 	default = settings.get("default_theme") or DEFAULT
 	dock_labels = settings.get("dock_labels")
+	layout = settings.get("default_layout")
 	return {
 		"enabled": int(enabled or 0),
 		"default": default if default in THEMES else DEFAULT,
 		"dock_labels": int(dock_labels or 0),
+		"pane": (settings.get("default_pane") or "Dark").lower(),
+		# None while the site has not chosen: the browser keeps what it has
+		"full_width": layout == "Full Width" if layout else None,
 	}
 
 
 @frappe.whitelist()
 def set_theme(theme: str | None = None):
-	"""Keep `theme` as the user's Nexlify theme; empty or "none" is Frappe as it is."""
+	"""Keep `theme` as the user's Nexlify theme; empty or "frappe" is Frappe's original look."""
 	theme = theme or NONE
 	if theme not in THEMES:
 		frappe.throw(_("There is no Nexlify theme called {0}.").format(theme))
@@ -71,3 +75,55 @@ def set_theme_pane(pane: str):
 		frappe.throw(_("The pane is dark or light, not {0}.").format(pane))
 	frappe.defaults.set_user_default("nexlify_pane", pane)
 	return pane
+
+
+# Frappe keeps these on the User, filled with its own default from the start, so the value alone does
+# not say whether the user picked it. What the site gave a user is kept as their default under `given`;
+# a user whose value is no longer that has picked their own.
+USER_CHOICES = (
+	frappe._dict(setting="default_mode", field="desk_theme", given="nexlify_given_mode", original="Light"),
+	frappe._dict(setting="default_dock", field="dock_mode", given="nexlify_given_dock", original="Pinned"),
+)
+
+
+def give_site_choices(settings):
+	"""Put the site's mode and dock on every user who has not picked their own."""
+	for choice in USER_CHOICES:
+		value = settings.get(choice.setting)
+		if not value:
+			continue
+		given = dict(
+			frappe.get_all(
+				"DefaultValue", filters={"defkey": choice.given}, fields=["parent", "defvalue"], as_list=True
+			)
+		)
+		users = frappe.get_all("User", fields=["name", choice.field])
+		followers = [
+			user.name
+			for user in users
+			if user[choice.field] != value
+			and (user[choice.field] or choice.original) == given.get(user.name, choice.original)
+		]
+		if not followers:
+			continue
+		frappe.db.set_value("User", {"name": ("in", followers)}, choice.field, value, update_modified=False)
+		for user in followers:
+			frappe.defaults.set_user_default(choice.given, value, user)
+
+
+def give_new_user(doc, method=None):
+	"""A new user starts with the site's mode and dock, unless they were made with another."""
+	settings = frappe.get_cached_doc("Nexlify Theme Settings")
+	for choice in USER_CHOICES:
+		value = settings.get(choice.setting)
+		if value and (doc.get(choice.field) or choice.original) == choice.original:
+			doc.set(choice.field, value)
+
+
+def remember_given(doc, method=None):
+	"""Keep what a new user was given, to know later whether they changed it."""
+	settings = frappe.get_cached_doc("Nexlify Theme Settings")
+	for choice in USER_CHOICES:
+		value = settings.get(choice.setting)
+		if value and value != choice.original and doc.get(choice.field) == value:
+			frappe.defaults.set_user_default(choice.given, value, doc.name)

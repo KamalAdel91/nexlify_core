@@ -6,7 +6,13 @@
  "field_order": [
   "enabled",
   "default_theme",
+  "default_pane",
+  "section_desk",
+  "default_mode",
+  "column_break_desk",
+  "default_layout",
   "section_dock",
+  "default_dock",
   "dock_labels"
  ],
  "fields": [
@@ -21,14 +27,54 @@
    "fieldtype": "Select",
    "label": "Default Theme",
    "default": "ledger",
-   "options": "warm\nrose\nocean\nprism\nsage\nmint\nlinen\nmist\nledger\nslate\nindigo\nteal\nember\nmono\ncustom\nsakura\ncandy\nlavender\nnile\nsahel\ndesert\nramadan\nforest\naurora\nnight\nnone",
+   "options": "frappe\nwarm\nrose\nocean\nprism\nsage\nmint\nlinen\nmist\nledger\nslate\nindigo\nteal\nember\nmono\ncustom\nsakura\ncandy\nlavender\nnile\nsahel\ndesert\nramadan\nforest\naurora\nnight",
    "depends_on": "eval:doc.enabled",
-   "description": "The theme of a user who has not picked one in Switch Theme. \"none\" is Frappe as it is."
+   "description": "The theme of a user who has not picked one in Switch Theme. \"frappe\" is Frappe's original look."
+  },
+  {
+   "fieldname": "default_pane",
+   "fieldtype": "Select",
+   "label": "Default Pane",
+   "default": "Dark",
+   "options": "Dark\nLight",
+   "depends_on": "eval:doc.enabled",
+   "description": "The sidebar of the business themes (ledger to custom)."
+  },
+  {
+   "fieldname": "section_desk",
+   "fieldtype": "Section Break",
+   "label": "Desk",
+   "description": "What a user starts with, with or without a Nexlify theme. A user who changes one keeps their own."
+  },
+  {
+   "fieldname": "default_mode",
+   "fieldtype": "Select",
+   "label": "Default Mode",
+   "default": "Light",
+   "options": "Light\nDark\nAutomatic"
+  },
+  {
+   "fieldname": "column_break_desk",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_layout",
+   "fieldtype": "Select",
+   "label": "Default Layout",
+   "default": "Compact",
+   "options": "Compact\nFull Width"
   },
   {
    "fieldname": "section_dock",
    "fieldtype": "Section Break",
    "label": "Dock"
+  },
+  {
+   "fieldname": "default_dock",
+   "fieldtype": "Select",
+   "label": "Default Dock",
+   "default": "Pinned",
+   "options": "Pinned\nFloating"
   },
   {
    "fieldname": "dock_labels",
@@ -38,7 +84,7 @@
   }
  ],
  "issingle": 1,
- "modified": "2026-10-23 20:00:00.000000",
+ "modified": "2026-12-16 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Nexlify Core",
  "name": "Nexlify Theme Settings",

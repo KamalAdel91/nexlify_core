@@ -699,11 +699,11 @@ frappe.provide("nexlify.themes");
 	const kind_of = (name) => (T.THEMES.find((theme) => theme.name === name) || {}).kind || "";
 
 	// what a user sees before they pick: the site's own look (Nexlify Theme Settings), and
-	// whether the themes are on at all. "none" is Frappe as it is, chosen.
-	const SITE = (frappe.boot && frappe.boot.nexlify_themes) || { enabled: 0, default: "ledger", dock_labels: 0 };
+	// whether the themes are on at all. "frappe" is Frappe's original look, chosen.
+	const SITE = (frappe.boot && frappe.boot.nexlify_themes) || { enabled: 0, default: "ledger", dock_labels: 0, pane: "dark" };
 	T.ENABLED = !!SITE.enabled;
-	T.DEFAULT = SITE.default === "none" ? "" : SITE.default;
-	T.NONE = "none";
+	T.NONE = "frappe";
+	T.DEFAULT = SITE.default === T.NONE ? "" : SITE.default;
 
 	T.scene_svg = function (name, cls = "nxt-scene-svg") {
 		const draw = SCENES[name];
@@ -774,7 +774,7 @@ frappe.provide("nexlify.themes");
 		return document.documentElement.getAttribute("data-nexlify-theme") || "";
 	};
 
-	// the theme the user's default asks for: theirs, the site's when they have none, nothing for "none"
+	// the theme the user's default asks for: theirs, the site's when they have none, nothing for "frappe"
 	T.chosen = function () {
 		const stored = frappe.defaults.get_user_default("nexlify_theme") || "";
 		if (stored === T.NONE) return "";
@@ -853,11 +853,12 @@ frappe.provide("nexlify.themes");
 		return frappe.xcall("nexlify_core.nexlify_core.themes.set_theme_colors", colors);
 	};
 
-	// a business theme's sidebar: the dark pane (the theme's own sidebar color) or a light one
+	// a business theme's sidebar: the dark pane (the theme's own sidebar color) or a light one; the
+	// site's until the user picks
 	T.PANES = ["dark", "light"];
 	T.pane = function () {
 		const pane = (frappe.boot.user.defaults || {}).nexlify_pane;
-		return T.PANES.includes(pane) ? pane : "dark";
+		return T.PANES.includes(pane) ? pane : SITE.pane;
 	};
 	T.set_pane = function (pane) {
 		frappe.boot.user.defaults.nexlify_pane = pane;
@@ -959,8 +960,8 @@ frappe.provide("nexlify.themes");
 					<div class="nxt-theme-grid"></div>
 				</div>`);
 				const $grid = $section.find(".nxt-theme-grid");
-				// "None" sits with the first group: Frappe as it is
-				if (i === 0) $grid.append(card({ name: "", label: __("None"), info: __("Frappe as it is") }));
+				// Frappe's original look sits with the first group
+				if (i === 0) $grid.append(card({ name: "", label: __("Frappe"), info: __("Frappe's original look") }));
 				group.themes.forEach((theme) => $grid.append(card(theme)));
 				if (group.name === "business") $section.append(color_picker(select));
 				$after.after($section);
@@ -972,6 +973,16 @@ frappe.provide("nexlify.themes");
 
 	// the names under the dock's icons, with or without a theme (Nexlify Theme Settings > Dock)
 	$(() => document.body.classList.toggle("nxt-dock-labels", !!SITE.dock_labels));
+
+	// the site's layout, with or without a theme. Frappe keeps Full Width in the browser and reads it when
+	// the desk starts, after this; a browser whose value is no longer what the site gave it has its own.
+	if (typeof SITE.full_width === "boolean") {
+		const own = localStorage.container_fullwidth;
+		if (own === undefined || own === localStorage.nexlify_given_fullwidth) {
+			localStorage.container_fullwidth = SITE.full_width;
+			localStorage.nexlify_given_fullwidth = SITE.full_width;
+		}
+	}
 
 	// turned off for the site: no theme on the page and none offered in Switch Theme
 	if (!T.ENABLED) return;

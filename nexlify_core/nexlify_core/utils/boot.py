@@ -12,7 +12,7 @@ def extend_bootinfo(bootinfo):
 	try:
 		bootinfo["nexlify_themes"] = theme_boot_settings()
 	except frappe.DoesNotExistError:
-		bootinfo["nexlify_themes"] = {"enabled": 0, "default": "ledger", "dock_labels": 0}
+		bootinfo["nexlify_themes"] = {"enabled": 0, "default": "ledger", "dock_labels": 0, "pane": "dark", "full_width": None}
 	try:
 		reports_settings = frappe.get_cached_doc("Nexlify Reports Settings")
 	except frappe.DoesNotExistError:

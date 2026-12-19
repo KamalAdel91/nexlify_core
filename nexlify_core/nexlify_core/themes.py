@@ -35,6 +35,7 @@ def boot_settings():
 		"enabled": int(enabled or 0),
 		"default": default if default in THEMES else DEFAULT,
 		"dock_labels": int(dock_labels or 0),
+		"sidebar_labels": int(settings.get("sidebar_labels") or 0),
 		"pane": (settings.get("default_pane") or "Dark").lower(),
 		# None while the site has not chosen: the browser keeps what it has
 		"full_width": layout == "Full Width" if layout else None,

@@ -974,6 +974,16 @@ frappe.provide("nexlify.themes");
 	// the names under the dock's icons, with or without a theme (Nexlify Theme Settings > Dock)
 	$(() => document.body.classList.toggle("nxt-dock-labels", !!SITE.dock_labels));
 
+	// a folded sidebar stays as a bar of icons with names (Nexlify Theme Settings > Sidebar). Frappe folds it
+	// to its rail only beside a floating dock and hides it beside a pinned one; here it always folds to the rail.
+	if (SITE.sidebar_labels && frappe.ui.Sidebar) {
+		frappe.ui.Sidebar.prototype.hides_when_collapsed = () => false;
+		$(() => {
+			document.body.classList.add("nxt-sidebar-labels");
+			frappe.app?.sidebar?.refit_collapsed_sidebar?.();
+		});
+	}
+
 	// the site's layout, with or without a theme. Frappe keeps Full Width in the browser and reads it when
 	// the desk starts, after this; a browser whose value is no longer what the site gave it has its own.
 	if (typeof SITE.full_width === "boolean") {

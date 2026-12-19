@@ -3601,6 +3601,83 @@ body.nxt-dock-labels .dock .dock-item.active .dock-item-label {
 	background: var(--nxt-accent, var(--ink-gray-8));
 }
 
+/* ---------------------------------------------------------------- the folded sidebar's names */
+
+/* Nexlify Theme Settings > Sidebar puts `nxt-sidebar-labels` on <body>: the folded sidebar (Frappe's
+   rail) is a little narrower than the dock with names, and each row shows its icon with its name under
+   it, a size smaller than the dock's names. Group headings keep Frappe's rail look */
+@media (min-width: 768px) {
+	body.nxt-sidebar-labels {
+		--sidebar-collapsed-width: 72px;
+	}
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .body-sidebar-top {
+		padding-inline: 2px;
+		/* a scroll bar would take the names' room and break them inside a word */
+		scrollbar-width: none;
+	}
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .body-sidebar-top::-webkit-scrollbar {
+		display: none;
+	}
+	/* a group's heading has no words in the bar: a short line between the groups instead of an empty gap */
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .section-item {
+		margin-top: 6px;
+	}
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .section-item > .standard-sidebar-item {
+		margin-bottom: 6px;
+	}
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .item-anchor.section-break {
+		height: 1px;
+		min-height: 0;
+		margin-inline: 14px;
+		padding: 0;
+		background: var(--outline-gray-2, #e5e7eb);
+		pointer-events: none;
+	}
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .standard-sidebar-item {
+		padding-inline: 0;
+	}
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .item-anchor:has(> .sidebar-item-icon) {
+		flex-direction: column;
+		justify-content: center;
+		gap: 3px;
+		width: 100%;
+		height: auto;
+		min-height: 48px;
+		padding: 6px 0 5px;
+	}
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .item-anchor:has(> .sidebar-item-icon) > .sidebar-item-label {
+		/* a long name takes two lines rather than lose its end */
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		flex: none;
+		width: auto;
+		max-width: 100%;
+		opacity: 0.82;
+		white-space: normal;
+		overflow-wrap: break-word;
+		font-size: 9.5px;
+		font-weight: 500;
+		line-height: 1.2;
+		text-align: center;
+	}
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .item-anchor:has(> .sidebar-item-icon):hover > .sidebar-item-label,
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .active-sidebar .item-anchor > .sidebar-item-label {
+		opacity: 1;
+	}
+	/* Frappe's fold arrow on the sidebar's edge shows all the time, not only when the pointer finds the edge */
+	body.nxt-sidebar-labels .sidebar-collapse-arrow {
+		opacity: 1;
+		pointer-events: auto;
+	}
+	/* the header's mark and the user's chip sit in the middle of the wider bar */
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .shell-header,
+	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .sidebar-user-button {
+		margin-inline: auto;
+	}
+}
+
 /* ---------------------------------------------------------------- phones */
 
 /* On a phone Frappe keeps the sidebar in the page while it is closed (a drawer, out of flow) and

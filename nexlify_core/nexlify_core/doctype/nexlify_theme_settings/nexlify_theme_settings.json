@@ -13,7 +13,9 @@
   "default_layout",
   "section_dock",
   "default_dock",
-  "dock_labels"
+  "dock_labels",
+  "section_sidebar",
+  "sidebar_labels"
  ],
  "fields": [
   {
@@ -81,10 +83,22 @@
    "fieldtype": "Check",
    "label": "Show Names Under the Dock's Icons",
    "description": "The icon bar at the far left: each module's name under its icon, the bar a little wider. Works with or without a theme."
+  },
+  {
+   "fieldname": "section_sidebar",
+   "fieldtype": "Section Break",
+   "label": "Sidebar"
+  },
+  {
+   "default": "0",
+   "fieldname": "sidebar_labels",
+   "fieldtype": "Check",
+   "label": "Folded Sidebar Shows Icons with Names",
+   "description": "When the sidebar is folded (its edge or arrow), it stays as a narrow bar like the dock: each row's icon with its name under it, a little smaller than the dock's. Without it Frappe hides the folded sidebar beside a pinned dock. Shows after the page is reloaded."
   }
  ],
  "issingle": 1,
- "modified": "2026-12-16 12:00:00.000000",
+ "modified": "2026-12-19 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Nexlify Core",
  "name": "Nexlify Theme Settings",

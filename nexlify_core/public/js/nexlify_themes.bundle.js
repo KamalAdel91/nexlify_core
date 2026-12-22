@@ -993,12 +993,15 @@ frappe.provide("nexlify.themes");
 		const FOLD_AFTER = 250;
 		let timer;
 		let clicked = null; // where a row was clicked, until the pointer moves on
+		let pointer = "mouse"; // what was last pressed with: mouse, touch or pen
 
 		const peeking = () => frappe.app.sidebar.sidebar_expanded && frappe.app.sidebar.wrapper.hasClass(PEEK);
 
 		function peek() {
 			const sidebar = frappe.app.sidebar;
-			if (sidebar.sidebar_expanded || frappe.ui.sidebar_panels?.open_panel) return;
+			if (sidebar.sidebar_expanded) return;
+			// the notifications lie where the sidebar would open
+			if (frappe.ui.sidebar_panels?.open_panel) return;
 			sidebar.sidebar_expanded = true;
 			sidebar.wrapper.addClass(PEEK);
 			sidebar.apply_expanded_state();
@@ -1030,17 +1033,36 @@ frappe.provide("nexlify.themes");
 				clicked = null;
 				if (e.pointerType === "mouse" && !frappe.is_mobile()) timer = setTimeout(peek, OPEN_AFTER);
 			})
-			.on("pointerleave", ".body-sidebar-container", () => {
+			.on("pointerleave", ".body-sidebar-container", (e) => {
+				if (e.pointerType !== "mouse") return; // a lifted finger leaves too
 				clearTimeout(timer);
 				timer = setTimeout(fold, FOLD_AFTER);
 			});
+
+		document.addEventListener(
+			"pointerdown",
+			(e) => {
+				pointer = e.pointerType;
+				if (!peeking() || e.target.closest?.(".body-sidebar-container")) return;
+				clearTimeout(timer);
+				fold();
+			},
+			true
+		);
 
 		// taken on the way down: Frappe's router ends a link's click before it reaches the document
 		document.addEventListener(
 			"click",
 			(e) => {
 				if (!e.target.closest) return;
-				if (e.target.closest(".sidebar-edge, .sidebar-collapse-arrow") && peeking()) {
+				// a finger has no hover: its first tap on the bar opens the sidebar, the next one picks a row
+				// (detail is 0 for a click made by the keyboard)
+				const tap = pointer !== "mouse" && e.detail && !frappe.is_mobile();
+				if (tap && !frappe.app.sidebar.sidebar_expanded && e.target.closest(".body-sidebar")) {
+					e.preventDefault();
+					e.stopPropagation();
+					peek();
+				} else if (e.target.closest(".sidebar-edge, .sidebar-collapse-arrow") && peeking()) {
 					// they keep a sidebar opened by hover open, where Frappe's own click would fold it
 					e.stopPropagation();
 					clearTimeout(timer);

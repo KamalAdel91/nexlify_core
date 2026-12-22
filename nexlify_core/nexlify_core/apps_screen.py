@@ -1,14 +1,14 @@
-"""One apps-screen icon and one dock for each department workspace.
+"""The apps screen as arranged in Nexlify Apps Screen Settings: its icons, their order, one dock for each department.
 
-The departments are the rows of Nexlify Apps Screen Settings > Department Icons. With no rows nothing changes.
+Each row of Icons is an app or a department workspace. With no rows nothing changes.
 
 Frappe's apps screen shows one icon per app, and the dock shows one app's entries. Here each department workspace
 the user may open is put on the desk as an app of its own: its title, its route, its icon and the rows of its own
 app's dock that open it. Its module's sidebar is moved to it, so on a department page the dock shows that department
-only. Who sees a department is the workspace's own Roles.
+only. Who sees a department is the workspace's own Roles; who sees an app is the app's own permission.
 
-An app under Hidden App Icons leaves the apps screen and its shared dock is emptied: its departments are reached
-through their own icons. With no department this user may open, everything stays as Frappe puts it.
+An app with no row leaves the apps screen and its shared dock is emptied: its departments are reached through their
+own icons. With no icon this user may open, everything stays as Frappe puts it.
 """
 
 import frappe
@@ -19,72 +19,77 @@ SETTINGS = "Nexlify Apps Screen Settings"
 def boot_session(bootinfo):
 	# the desk must always open: until the settings exist (a deploy whose migrate has not run yet) nothing changes
 	try:
-		settings = frappe.get_cached_doc(SETTINGS)
+		rows = frappe.get_cached_doc(SETTINGS).get("icons")
 	except frappe.DoesNotExistError:
 		frappe.clear_last_message()
 		return
-	if not settings.department_icons:
+	if not rows:
 		return
 
 	app_data = bootinfo.get("app_data") or []
 	apps = {app.get("app_name"): app for app in app_data}
-	departments = make_departments(settings, bootinfo, apps)
-	if not departments:
+	icons = [icon for icon in (make_icon(row, bootinfo, apps) for row in rows) if icon]
+	if not icons:
 		return
 
-	hidden = [apps[row.app] for row in settings.hidden_app_icons if row.app in apps]
-	for app in hidden:
-		app["on_apps_screen"] = False
-		app["dock"] = []
-		(bootinfo.get("dock") or {}).pop(app["app_name"], None)
-	# in the place of the first hidden app, else after every app
-	first = min(map(app_data.index, hidden), default=len(app_data) - 1)
-	for department in departments:
-		department["sequence_id"] = app_data[first].get("sequence_id")
-	app_data[first + 1 : first + 1] = departments
+	listed = {icon["app_name"] for icon in icons}
+	for name, app in apps.items():
+		if app.get("on_apps_screen") and name not in listed:
+			app["on_apps_screen"] = False
+			app["dock"] = []
+			(bootinfo.get("dock") or {}).pop(name, None)
+	# the screen sorts its icons by this number
+	for place, icon in enumerate(icons, 1):
+		icon["sequence_id"] = place
+	app_data.extend(icon for icon in icons if icon["app_name"] not in apps)
 
 
-def make_departments(settings, bootinfo, apps):
-	arranged = bootinfo.get("dock") or {}
-	sidebars = bootinfo.get("module_sidebars") or {}
-	departments = []
-	for workspace in permitted_workspaces(settings):
-		owner = apps.get(workspace.app)
-		if not owner:
-			continue
-		route = frappe.scrub(workspace.name).replace("_", "-")
-		name = f"{workspace.app}:{route}"
-		title = workspace.label or workspace.title or workspace.name
-		sidebar = sidebar_of(workspace.module, sidebars)
-		# the owner's dock as arranged on the site and by the user, else as its app ships it
-		rows = arranged.get(workspace.app) or owner.get("dock") or []
-		departments.append(
-			{
-				"on_apps_screen": True,
-				"app_name": name,
-				"app_title": frappe._(title),
-				"app_route": f"/desk/{route}",
-				"desk_route": "",
-				"app_logo_url": workspace.logo or owner.get("app_logo_url"),
-				"dock": [row for row in rows if not row.get("hidden") and opens(row, workspace, sidebar)],
-			}
-		)
-		if sidebar and sidebar.get("app") == workspace.app:
-			sidebar["app"] = name
-	return departments
+def make_icon(row, bootinfo, apps):
+	"""The row's app or department as the boot describes an app; None when this user may not open it."""
+	if not row.app:
+		return make_department(row, bootinfo, apps)
+	app = apps.get(row.app)
+	if not app or not app.get("on_apps_screen"):
+		return None
+	if row.label:
+		app["app_title"] = frappe._(row.label)
+	if row.logo:
+		app["app_logo_url"] = row.logo
+	return app
 
 
-def permitted_workspaces(settings):
-	"""The Department Icons the user may open, in their order, each with its workspace's module and app."""
+def make_department(row, bootinfo, apps):
+	workspace = permitted_workspace(row.workspace)
+	owner = apps.get(workspace.app) if workspace else None
+	if not owner:
+		return None
+	route = frappe.scrub(workspace.name).replace("_", "-")
+	name = f"{workspace.app}:{route}"
+	sidebar = sidebar_of(workspace.module, bootinfo.get("module_sidebars") or {})
+	if sidebar and sidebar.get("app") == workspace.app:
+		sidebar["app"] = name
+	# the owner's dock as arranged on the site and by the user, else as its app ships it
+	entries = (bootinfo.get("dock") or {}).get(workspace.app) or owner.get("dock") or []
+	return {
+		"on_apps_screen": True,
+		"app_name": name,
+		"app_title": frappe._(row.label or workspace.title or workspace.name),
+		"app_route": f"/desk/{route}",
+		"desk_route": "",
+		"app_logo_url": row.logo or owner.get("app_logo_url"),
+		"dock": [entry for entry in entries if not entry.get("hidden") and opens(entry, workspace, sidebar)],
+	}
+
+
+def permitted_workspace(name):
+	"""The workspace with its module and its app, None when this user may not open it."""
 	from frappe.desk.desktop import Workspace
 
-	result = []
-	for icon in settings.department_icons:
-		row = frappe.db.get_value("Workspace", {"name": icon.workspace, "public": 1}, ["name", "title", "module"], as_dict=True)
-		if row and row.module and Workspace({"name": row.name}, minimal=True).is_permitted():
-			row.update(label=icon.label, logo=icon.logo, app=frappe.db.get_value("Module Def", row.module, "app_name"))
-			result.append(row)
-	return result
+	workspace = frappe.db.get_value("Workspace", {"name": name, "public": 1}, ["name", "title", "module"], as_dict=True)
+	if not workspace or not workspace.module or not Workspace({"name": name}, minimal=True).is_permitted():
+		return None
+	workspace.app = frappe.db.get_value("Module Def", workspace.module, "app_name")
+	return workspace
 
 
 def sidebar_of(module, sidebars):

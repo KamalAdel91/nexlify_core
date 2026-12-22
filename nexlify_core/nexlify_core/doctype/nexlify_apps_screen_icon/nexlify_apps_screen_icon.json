@@ -4,40 +4,48 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "app",
   "workspace",
   "label",
   "logo"
  ],
  "fields": [
   {
+   "fieldname": "app",
+   "fieldtype": "Autocomplete",
+   "in_list_view": 1,
+   "label": "App",
+   "options": "Installed Applications"
+  },
+  {
    "fieldname": "workspace",
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Workspace",
    "options": "Workspace",
-   "reqd": 1
+   "description": "A department: its page shows that department only in the dock."
   },
   {
    "fieldname": "label",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Label",
-   "description": "The icon's name. Empty: the workspace's title."
+   "description": "Empty: the app's or the workspace's own name."
   },
   {
    "fieldname": "logo",
    "fieldtype": "Attach Image",
    "in_list_view": 1,
    "label": "Icon",
-   "description": "Empty: the icon of the workspace's app."
+   "description": "Empty: the app's own icon."
   }
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-22 16:45:00.000000",
+ "modified": "2026-12-22 18:40:00.000000",
  "modified_by": "Administrator",
  "module": "Nexlify Core",
- "name": "Nexlify Department Icon",
+ "name": "Nexlify Apps Screen Icon",
  "owner": "Administrator",
  "permissions": [],
  "sort_field": "modified",

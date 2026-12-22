@@ -47,7 +47,7 @@ extend_bootinfo = [
 	"nexlify_core.nexlify_core.active_company.extend_bootinfo",
 ]
 
-# Department Icons: an apps-screen icon and a dock for each department, from Nexlify Apps Screen Settings
+# The apps screen: its icons, their order and a dock for each department, from Nexlify Apps Screen Settings
 boot_session = "nexlify_core.nexlify_core.apps_screen.boot_session"
 
 # ---------------------------------------------------------------------------

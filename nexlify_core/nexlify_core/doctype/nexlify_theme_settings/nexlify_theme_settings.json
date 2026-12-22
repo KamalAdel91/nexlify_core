@@ -93,12 +93,12 @@
    "default": "0",
    "fieldname": "sidebar_labels",
    "fieldtype": "Check",
-   "label": "Folded Sidebar Shows Icons with Names",
-   "description": "When the sidebar is folded (its edge or arrow), it stays as a narrow bar like the dock: each row's icon with its name under it, a little smaller than the dock's. Without it Frappe hides the folded sidebar beside a pinned dock. Shows after the page is reloaded."
+   "label": "Folded Sidebar Opens on Hover",
+   "description": "A folded sidebar stays as a narrow bar of icons. With the pointer on it, the whole sidebar opens over the page, and folds when the pointer leaves. Its arrow keeps it open. Without it Frappe hides the folded sidebar beside a pinned dock. Shows after the page is reloaded."
   }
  ],
  "issingle": 1,
- "modified": "2026-12-19 12:00:00.000000",
+ "modified": "2026-12-22 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Nexlify Core",
  "name": "Nexlify Theme Settings",

@@ -3601,80 +3601,69 @@ body.nxt-dock-labels .dock .dock-item.active .dock-item-label {
 	background: var(--nxt-accent, var(--ink-gray-8));
 }
 
-/* ---------------------------------------------------------------- the folded sidebar's names */
+/* ---------------------------------------------------------------- the folded sidebar */
 
-/* Nexlify Theme Settings > Sidebar puts `nxt-sidebar-labels` on <body>: the folded sidebar (Frappe's
-   rail) is a little narrower than the dock with names, and each row shows its icon with its name under
-   it, a size smaller than the dock's names. Group headings keep Frappe's rail look */
+/* Nexlify Theme Settings > Sidebar puts `nxt-sidebar-hover` on <body>: a folded sidebar stays as Frappe's
+   narrow bar of icons, and while the pointer is on it (`nxt-sidebar-peek`) the whole sidebar lies over the
+   page. The container holds the room in the page, the sidebar lies out of flow in it, so the page does not
+   move when the sidebar opens over it */
 @media (min-width: 768px) {
-	body.nxt-sidebar-labels {
-		--sidebar-collapsed-width: 72px;
+	body.nxt-sidebar-hover .body-sidebar-container {
+		flex-shrink: 0;
+		width: var(--sidebar-width);
+		height: 100vh;
+		height: 100dvh;
+		transition: width 0.2s ease;
 	}
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .body-sidebar-top {
-		padding-inline: 2px;
-		/* a scroll bar would take the names' room and break them inside a word */
-		scrollbar-width: none;
+	body.nxt-sidebar-hover .body-sidebar-container:not(.expanded),
+	body.nxt-sidebar-hover .body-sidebar-container.nxt-sidebar-peek {
+		width: var(--sidebar-collapsed-width);
 	}
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .body-sidebar-top::-webkit-scrollbar {
-		display: none;
+	body.nxt-sidebar-hover .body-sidebar-container .body-sidebar {
+		position: absolute;
+		top: 0;
+		left: 0;
+		transition: width 0.2s ease, box-shadow 0.2s ease;
 	}
-	/* a group's heading has no words in the bar: a short line between the groups instead of an empty gap */
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .section-item {
-		margin-top: 6px;
+	body.nxt-sidebar-hover .body-sidebar-container :is(.sidebar-edge, .sidebar-collapse-arrow) {
+		transition: left 0.2s ease, opacity 0.15s ease;
 	}
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .section-item > .standard-sidebar-item {
-		margin-bottom: 6px;
+	body.nxt-sidebar-hover .body-sidebar-container.no-transition {
+		transition: none;
 	}
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .item-anchor.section-break {
-		height: 1px;
-		min-height: 0;
-		margin-inline: 14px;
-		padding: 0;
-		background: var(--outline-gray-2, #e5e7eb);
-		pointer-events: none;
+	body.nxt-sidebar-hover .body-sidebar-container.nxt-sidebar-peek .body-sidebar {
+		box-shadow: 0 0 32px rgba(0, 0, 0, 0.18);
 	}
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .standard-sidebar-item {
-		padding-inline: 0;
-	}
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .item-anchor:has(> .sidebar-item-icon) {
-		flex-direction: column;
-		justify-content: center;
-		gap: 3px;
-		width: 100%;
-		height: auto;
-		min-height: 48px;
-		padding: 6px 0 5px;
-	}
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .item-anchor:has(> .sidebar-item-icon) > .sidebar-item-label {
-		/* a long name takes two lines rather than lose its end */
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		flex: none;
-		width: auto;
-		max-width: 100%;
-		opacity: 0.82;
-		white-space: normal;
-		overflow-wrap: break-word;
-		font-size: 9.5px;
-		font-weight: 500;
-		line-height: 1.2;
-		text-align: center;
-	}
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .item-anchor:has(> .sidebar-item-icon):hover > .sidebar-item-label,
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .active-sidebar .item-anchor > .sidebar-item-label {
-		opacity: 1;
-	}
-	/* Frappe's fold arrow on the sidebar's edge shows all the time, not only when the pointer finds the edge */
-	body.nxt-sidebar-labels .sidebar-collapse-arrow {
+	/* over the page, the arrow shows all the time and points out: a click keeps the sidebar open */
+	body.nxt-sidebar-hover .nxt-sidebar-peek .sidebar-collapse-arrow {
 		opacity: 1;
 		pointer-events: auto;
 	}
-	/* the header's mark and the user's chip sit in the middle of the wider bar */
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .shell-header,
-	body.nxt-sidebar-labels .body-sidebar-container:not(.expanded) .body-sidebar .sidebar-user-button {
-		margin-inline: auto;
+	body.nxt-sidebar-hover .nxt-sidebar-peek .sidebar-collapse-arrow svg {
+		transform: rotate(180deg);
+	}
+	body.nxt-sidebar-hover .nxt-sidebar-peek .sidebar-edge {
+		cursor: e-resize;
+	}
+	/* a group's heading has no words in the bar: a short line between the groups instead of an empty gap */
+	body.nxt-sidebar-hover .body-sidebar-container:not(.expanded) .section-item {
+		margin-top: 0;
+	}
+	body.nxt-sidebar-hover .body-sidebar-container:not(.expanded) .item-anchor.section-break {
+		height: 1px;
+		margin: 8px 6px;
+		padding: 0;
+		background: var(--outline-gray-2);
+		pointer-events: none;
+	}
+	/* the icons in the middle of the bar, whatever room a theme gives its rows (by the padding, so they stay
+	   in place while the sidebar folds) */
+	body.nxt-sidebar-hover .body-sidebar-container:not(.expanded) .body-sidebar .standard-sidebar-item .item-anchor:not(.section-break) {
+		gap: 0;
+		padding: 0 0 0 8px;
+	}
+	body.nxt-sidebar-hover .body-sidebar-container:not(.expanded) .body-sidebar-top {
+		scrollbar-width: none;
 	}
 }
 

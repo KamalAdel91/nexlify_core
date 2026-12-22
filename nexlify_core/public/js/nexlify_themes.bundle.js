@@ -974,14 +974,87 @@ frappe.provide("nexlify.themes");
 	// the names under the dock's icons, with or without a theme (Nexlify Theme Settings > Dock)
 	$(() => document.body.classList.toggle("nxt-dock-labels", !!SITE.dock_labels));
 
-	// a folded sidebar stays as a bar of icons with names (Nexlify Theme Settings > Sidebar). Frappe folds it
-	// to its rail only beside a floating dock and hides it beside a pinned one; here it always folds to the rail.
+	// a folded sidebar stays as a bar of icons and opens over the page on hover (Nexlify Theme Settings >
+	// Sidebar). Frappe folds it to its rail only beside a floating dock and hides it beside a pinned one;
+	// here it always folds to the rail.
 	if (SITE.sidebar_labels && frappe.ui.Sidebar) {
 		frappe.ui.Sidebar.prototype.hides_when_collapsed = () => false;
 		$(() => {
-			document.body.classList.add("nxt-sidebar-labels");
+			document.body.classList.add("nxt-sidebar-hover");
 			frappe.app?.sidebar?.refit_collapsed_sidebar?.();
 		});
+		open_sidebar_on_hover();
+	}
+
+	// the open and the fold go through Frappe's own state, and the user's saved choice (folded) stays
+	function open_sidebar_on_hover() {
+		const PEEK = "nxt-sidebar-peek";
+		const OPEN_AFTER = 120; // the pointer only crossing from the dock to the page opens nothing
+		const FOLD_AFTER = 250;
+		let timer;
+		let clicked = null; // where a row was clicked, until the pointer moves on
+
+		const peeking = () => frappe.app.sidebar.sidebar_expanded && frappe.app.sidebar.wrapper.hasClass(PEEK);
+
+		function peek() {
+			const sidebar = frappe.app.sidebar;
+			if (sidebar.sidebar_expanded || frappe.ui.sidebar_panels?.open_panel) return;
+			sidebar.sidebar_expanded = true;
+			sidebar.wrapper.addClass(PEEK);
+			sidebar.apply_expanded_state();
+			sidebar.highlight_active_item();
+			const label = __("Expand sidebar");
+			sidebar.wrapper.find(".sidebar-collapse-arrow").attr({ title: label, "aria-label": label });
+		}
+
+		function fold() {
+			const sidebar = frappe.app.sidebar;
+			// a menu opened from the sidebar lies outside it: the sidebar waits for it to close
+			if (peeking() && sidebar.wrapper.find(".shell-header.active-sidebar, .user-menu-active").length) {
+				timer = setTimeout(fold, FOLD_AFTER);
+				return;
+			}
+			const open = peeking();
+			sidebar.wrapper.removeClass(PEEK);
+			if (!open) return;
+			sidebar.sidebar_expanded = false;
+			sidebar.apply_expanded_state();
+		}
+
+		$(document)
+			.on("pointerenter", ".body-sidebar-container", (e) => {
+				clearTimeout(timer);
+				// the page's loading cover comes and goes over a pointer that rests where it clicked
+				const resting = clicked && Math.hypot(e.clientX - clicked.x, e.clientY - clicked.y) < 4;
+				if (resting) return;
+				clicked = null;
+				if (e.pointerType === "mouse" && !frappe.is_mobile()) timer = setTimeout(peek, OPEN_AFTER);
+			})
+			.on("pointerleave", ".body-sidebar-container", () => {
+				clearTimeout(timer);
+				timer = setTimeout(fold, FOLD_AFTER);
+			});
+
+		// taken on the way down: Frappe's router ends a link's click before it reaches the document
+		document.addEventListener(
+			"click",
+			(e) => {
+				if (!e.target.closest) return;
+				if (e.target.closest(".sidebar-edge, .sidebar-collapse-arrow") && peeking()) {
+					// they keep a sidebar opened by hover open, where Frappe's own click would fold it
+					e.stopPropagation();
+					clearTimeout(timer);
+					frappe.app.sidebar.wrapper.removeClass(PEEK);
+					frappe.app.sidebar.open();
+				} else if (e.target.closest(".body-sidebar a.item-anchor[href]") && !(e.ctrlKey || e.metaKey || e.shiftKey)) {
+					// the page a row opens is not left under the sidebar
+					clearTimeout(timer);
+					clicked = { x: e.clientX, y: e.clientY };
+					fold();
+				}
+			},
+			true
+		);
 	}
 
 	// the site's layout, with or without a theme. Frappe keeps Full Width in the browser and reads it when

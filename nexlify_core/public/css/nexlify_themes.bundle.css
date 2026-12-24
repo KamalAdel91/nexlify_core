@@ -3613,7 +3613,7 @@ body.nxt-dock-labels .dock .dock-item.active .dock-item-label {
 		width: var(--sidebar-width);
 		height: 100vh;
 		height: 100dvh;
-		transition: width 0.2s ease;
+		transition: width 0.1s ease-out;
 	}
 	body.nxt-sidebar-hover .body-sidebar-container:not(.expanded),
 	body.nxt-sidebar-hover .body-sidebar-container.nxt-sidebar-peek {
@@ -3623,10 +3623,17 @@ body.nxt-dock-labels .dock .dock-item.active .dock-item-label {
 		position: absolute;
 		top: 0;
 		left: 0;
-		transition: width 0.2s ease, box-shadow 0.2s ease;
 	}
-	body.nxt-sidebar-hover .body-sidebar-container :is(.sidebar-edge, .sidebar-collapse-arrow) {
-		transition: left 0.2s ease, opacity 0.15s ease;
+	/* quick to open and to fold. Beside a pinned dock Frappe takes half a second and lets the words in after
+	   it; :not(.no-transition) makes these rules as strong as Frappe's, and leaves its own stop working */
+	body.nxt-sidebar-hover .body-sidebar-container:not(.no-transition) .body-sidebar {
+		transition: width 0.1s ease-out, box-shadow 0.1s ease-out;
+	}
+	body.nxt-sidebar-hover .body-sidebar-container:not(.no-transition) .body-sidebar > * {
+		transition: transform 0.1s ease-out, opacity 0.1s ease-out;
+	}
+	body.nxt-sidebar-hover .body-sidebar-container:not(.no-transition) :is(.sidebar-edge, .sidebar-collapse-arrow) {
+		transition: left 0.1s ease-out, opacity 0.1s ease-out;
 	}
 	body.nxt-sidebar-hover .body-sidebar-container.no-transition {
 		transition: none;

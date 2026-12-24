@@ -989,8 +989,8 @@ frappe.provide("nexlify.themes");
 	// the open and the fold go through Frappe's own state, and the user's saved choice (folded) stays
 	function open_sidebar_on_hover() {
 		const PEEK = "nxt-sidebar-peek";
-		const OPEN_AFTER = 120; // the pointer only crossing from the dock to the page opens nothing
-		const FOLD_AFTER = 250;
+		const OPEN_AFTER = 50; // the pointer only crossing from the dock to the page opens nothing
+		const FOLD_AFTER = 100;
 		let timer;
 		let clicked = null; // where a row was clicked, until the pointer moves on
 		let pointer = "mouse"; // what was last pressed with: mouse, touch or pen

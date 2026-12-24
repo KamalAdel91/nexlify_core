@@ -12,12 +12,12 @@
    "fieldtype": "Table",
    "label": "Icons",
    "options": "Nexlify Apps Screen Icon",
-   "description": "The apps screen, in this order: each row is an app or a department (Workspace). What is not here is not shown. Each user sees only what they may open. Empty: the apps screen stays as Frappe makes it."
+   "description": "The order of the icons: drag the rows. A new icon is added at the end by itself. The apps with no icon of ours come after them; hide those you do not want in Hidden Apps."
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-22 18:40:00.000000",
+ "modified": "2026-12-25 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Nexlify Core",
  "name": "Nexlify Apps Screen Settings",

@@ -1,4 +1,4 @@
-"""Icons of the apps screen: with no rows the desk stays as Frappe makes it; else its rows, in their order."""
+"""The apps screen: with no icons the desk stays as Frappe makes it; else its icons, in their order."""
 
 import unittest
 from unittest.mock import patch
@@ -6,21 +6,18 @@ from unittest.mock import patch
 import frappe
 
 from nexlify_core.nexlify_core import apps_screen
-from nexlify_core.patches.v16 import apps_screen_one_table
 
 WORKSPACES = {
 	"Sales": ("Sales", "one"),
+	"Offers": ("Sales", "one"),
 	"Stock": ("Stock", "one"),
 	"Benefits": ("Pay and Benefits", "two"),
 }
 
 
-def department(workspace, **fields):
-	return frappe._dict(workspace=workspace, **fields)
-
-
-def app(name, **fields):
-	return frappe._dict(app=name, **fields)
+def icon(name, *docks, **fields):
+	rows = [frappe._dict(workspace=dock) if isinstance(dock, str) else frappe._dict(dock) for dock in docks]
+	return frappe._dict(name=name, docks=rows, **fields)
 
 
 def shell(name):
@@ -34,7 +31,7 @@ def permitted_workspace(name):
 
 
 class TestAppsScreen(unittest.TestCase):
-	def boot(self, rows):
+	def boot(self, *icons, hidden=()):
 		"""The apps after the boot, as a user who may open WORKSPACES gets them."""
 		self.bootinfo = frappe._dict(
 			app_data=[
@@ -48,21 +45,23 @@ class TestAppsScreen(unittest.TestCase):
 				"Pay & Benefits": {"name": "Pay & Benefits", "module": "Pay and Benefits", "app": "two"},
 			},
 		)
+		names = frappe._dict(icons=[frappe._dict(icon=icon.name) for icon in icons])
+		docs = {apps_screen.ORDER: names, apps_screen.HIDDEN: frappe._dict(apps=[frappe._dict(app=app) for app in hidden]), **{icon.name: icon for icon in icons}}
 		with (
-			patch.object(frappe, "get_cached_doc", return_value=frappe._dict(icons=rows)),
+			patch.object(frappe, "get_cached_doc", side_effect=lambda doctype, name=None: docs[name or doctype]),
 			patch.object(apps_screen, "permitted_workspace", permitted_workspace),
 		):
 			apps_screen.boot_session(self.bootinfo)
 		return {app["app_name"]: app for app in self.bootinfo.app_data}
 
 	def screen(self):
-		"""The names on the screen, sorted as the desk sorts them."""
+		"""The titles on the screen, sorted as the desk sorts them."""
 		shown = [app for app in self.bootinfo.app_data if app["on_apps_screen"]]
-		return [app["app_name"] for app in sorted(shown, key=lambda app: app["sequence_id"])]
+		return [app["app_title"] for app in sorted(shown, key=lambda app: app["sequence_id"])]
 
-	def test_with_no_rows_nothing_changes(self):
-		apps = self.boot([])
-		self.assertEqual(self.screen(), ["two", "one"])
+	def test_with_no_icons_nothing_changes(self):
+		apps = self.boot()
+		self.assertEqual(self.screen(), ["Two", "One"])
 		self.assertEqual(len(apps["one"]["dock"]), 2)
 
 	def test_before_the_settings_exist_the_desk_opens(self):
@@ -71,57 +70,53 @@ class TestAppsScreen(unittest.TestCase):
 			apps_screen.boot_session(bootinfo)
 		self.assertEqual(bootinfo.app_data, [{"app_name": "one"}])
 
-	def test_the_screen_follows_the_rows(self):
-		self.boot([department("Stock"), app("one"), department("Sales"), app("two")])
-		self.assertEqual(self.screen(), ["one:stock", "one", "one:sales", "two"])
-		self.boot([app("two"), department("Sales"), app("one"), department("Stock")])
-		self.assertEqual(self.screen(), ["two", "one:sales", "one", "one:stock"])
+	def test_the_screen_follows_the_order(self):
+		self.boot(icon("Store", "Stock"), icon("First", app="one"), icon("Shop", "Sales"))
+		self.assertEqual(self.screen(), ["Store", "First", "Shop", "Two"])
 
-	def test_an_app_with_no_row_is_not_shown(self):
-		apps = self.boot([department("Sales"), app("two")])
-		self.assertEqual(self.screen(), ["one:sales", "two"])
+	def test_a_hidden_app_is_not_shown(self):
+		apps = self.boot(icon("Shop", "Sales"), icon("Second", app="two"), hidden=["one"])
+		self.assertEqual(self.screen(), ["Shop", "Second"])
 		self.assertEqual(apps["one"]["dock"], [])
 		self.assertNotIn("one", self.bootinfo.dock)
 		self.assertEqual(apps["mounted"]["dock"], [shell("Cheques")])
 
+	def test_hidden_apps_without_icons(self):
+		self.boot(hidden=["one", "gone"])
+		self.assertEqual(self.screen(), ["Two"])
+
+	def test_an_icon_of_a_hidden_app(self):
+		self.boot(icon("First", app="one"), hidden=["one"])
+		self.assertEqual(self.screen(), ["Two"])
+
 	def test_what_the_user_may_not_open(self):
-		self.boot([department("Secret"), app("mounted"), app("gone"), app("two")])
-		self.assertEqual(self.screen(), ["two"])
-		apps = self.boot([department("Secret")])
-		self.assertEqual(self.screen(), ["two", "one"])
+		self.boot(icon("Hidden", "Secret"), icon("Mounted", app="mounted"), icon("Gone", app="gone"), icon("Second", app="two"))
+		self.assertEqual(self.screen(), ["Second", "One"])
+		apps = self.boot(icon("Hidden", "Secret"))
+		self.assertEqual(self.screen(), ["Two", "One"])
 		self.assertEqual(len(apps["one"]["dock"]), 2)
 
-	def test_a_department_has_its_own_dock_and_sidebar(self):
-		apps = self.boot([department("Sales"), app("one")])
-		self.assertEqual(apps["one:sales"]["dock"], [shell("Sales")])
+	def test_the_docks_of_an_icon(self):
+		apps = self.boot(icon("Shop", "Sales", {"workspace": "Stock", "label": "Store"}, "Benefits"))
+		self.assertEqual(apps["one:sales"]["dock"], [shell("Sales"), {**shell("Stock"), "title": "Store"}, shell("Pay & Benefits")])
 		self.assertEqual(self.bootinfo.module_sidebars["Sales"]["app"], "one:sales")
-		self.assertEqual(len(apps["one"]["dock"]), 2)
+		self.assertEqual(self.bootinfo.module_sidebars["Pay & Benefits"]["app"], "one:sales")
 
-	def test_a_sidebar_titled_differently_from_its_module(self):
-		apps = self.boot([department("Benefits")])
-		self.assertEqual(apps["two:benefits"]["dock"], [shell("Pay & Benefits")])
-		self.assertEqual(self.bootinfo.module_sidebars["Pay & Benefits"]["app"], "two:benefits")
+	def test_the_first_dock_the_user_may_open_leads(self):
+		apps = self.boot(icon("Office", "Secret", "Stock", "Sales"))
+		self.assertEqual(self.screen(), ["Office", "Two", "One"])
+		self.assertEqual(apps["one:stock"]["dock"], [shell("Stock"), shell("Sales")])
 
-	def test_name_and_picture(self):
-		apps = self.boot([department("Sales", label="Shop", logo="/files/mine.svg"), department("Stock"), app("two", label="Second")])
-		shown = {name: (a["app_title"], a["app_logo_url"]) for name, a in apps.items() if a["on_apps_screen"]}
-		self.assertEqual(shown, {"one:sales": ("Shop", "/files/mine.svg"), "one:stock": ("Stock", "one.svg"), "two": ("Second", "two.svg")})
+	def test_docks_added_to_an_app(self):
+		apps = self.boot(icon("First", "Benefits", app="one"))
+		self.assertEqual(apps["one"]["dock"], [shell("Sales"), shell("Stock"), shell("Pay & Benefits")])
+		self.assertEqual(self.bootinfo.dock["one"], [shell("Stock"), shell("Sales"), shell("Pay & Benefits")])
 
+	def test_two_workspaces_of_one_module(self):
+		apps = self.boot(icon("Shop", "Sales", "Offers"))
+		self.assertEqual(apps["one:sales"]["dock"], [shell("Sales"), {"link_type": "Workspace", "link_to": "Offers"}])
 
-class TestOneTablePatch(unittest.TestCase):
-	def arrange(self, hidden):
-		apps = [
-			{"app_name": "framework", "on_apps_screen": True, "sequence_id": 1000},
-			{"app_name": "erp", "on_apps_screen": True, "sequence_id": 1},
-			{"app_name": "mounted", "on_apps_screen": False, "sequence_id": 100},
-			{"app_name": "hr", "on_apps_screen": True, "sequence_id": 2},
-			{"app_name": "crm", "on_apps_screen": True, "sequence_id": 100},
-		]
-		with patch.object(apps_screen_one_table, "get_app_data", return_value=apps):
-			rows = apps_screen_one_table.arrange([{"workspace": "Sales"}, {"workspace": "Stock"}], hidden)
-		return [row.get("app") or row["workspace"] for row in rows]
-
-	def test_departments_in_the_place_of_the_first_hidden_app(self):
-		self.assertEqual(self.arrange(["framework", "erp"]), ["Sales", "Stock", "hr", "crm"])
-		self.assertEqual(self.arrange(["crm"]), ["erp", "hr", "Sales", "Stock", "framework"])
-		self.assertEqual(self.arrange([]), ["erp", "hr", "crm", "framework", "Sales", "Stock"])
+	def test_picture(self):
+		apps = self.boot(icon("Shop", "Sales", logo="/files/mine.svg"), icon("Store", "Stock"))
+		self.assertEqual(apps["one:sales"]["app_logo_url"], "/files/mine.svg")
+		self.assertEqual(apps["one:stock"]["app_logo_url"], "one.svg")

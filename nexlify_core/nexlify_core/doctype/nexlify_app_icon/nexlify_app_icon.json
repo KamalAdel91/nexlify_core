@@ -1,0 +1,76 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:icon_name",
+ "creation": "2026-12-25 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "icon_name",
+  "logo",
+  "column_break_app",
+  "app",
+  "section_docks",
+  "docks"
+ ],
+ "fields": [
+  {
+   "fieldname": "icon_name",
+   "fieldtype": "Data",
+   "label": "Icon Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "logo",
+   "fieldtype": "Attach Image",
+   "label": "Picture",
+   "in_list_view": 1,
+   "description": "Empty: the app's own picture."
+  },
+  {
+   "fieldname": "column_break_app",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "app",
+   "fieldtype": "Autocomplete",
+   "label": "App",
+   "options": "Installed Applications",
+   "in_list_view": 1,
+   "description": "Only for an icon that opens a whole app: its dock is that app's dock."
+  },
+  {
+   "fieldname": "section_docks",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "docks",
+   "fieldtype": "Table",
+   "label": "Docks",
+   "options": "Nexlify App Icon Dock",
+   "description": "The buttons inside the icon, in this order. Each user sees only what they may open."
+  }
+ ],
+ "image_field": "logo",
+ "links": [],
+ "modified": "2026-12-25 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Nexlify Core",
+ "name": "Nexlify App Icon",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "write": 1,
+   "role": "System Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

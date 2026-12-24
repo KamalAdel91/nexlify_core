@@ -1,0 +1,37 @@
+{
+ "actions": [],
+ "creation": "2026-12-25 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "apps"
+ ],
+ "fields": [
+  {
+   "fieldname": "apps",
+   "fieldtype": "Table",
+   "label": "Hidden Apps",
+   "options": "Nexlify Hidden App",
+   "description": "These apps have no icon on the apps screen, and no dock. This is not a permission: who may open an app still can, by search or link."
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-25 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Nexlify Core",
+ "name": "Nexlify Hidden Apps",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "write": 1,
+   "role": "System Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

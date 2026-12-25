@@ -7,6 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "icon_name",
+  "link_word",
   "logo",
   "column_break_app",
   "app",
@@ -20,6 +21,14 @@
    "label": "Icon Name",
    "reqd": 1,
    "unique": 1
+  },
+  {
+   "fieldname": "link_word",
+   "fieldtype": "Data",
+   "label": "Link Word",
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "The icon's word in its links: /desk/<b>accounting</b>/selling/sales-invoice. Empty: made from the name. Links people saved with the old word stop opening in this icon when it changes."
   },
   {
    "fieldname": "logo",
@@ -54,7 +63,7 @@
  ],
  "image_field": "logo",
  "links": [],
- "modified": "2026-12-25 16:00:00.000000",
+ "modified": "2026-12-25 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "Nexlify Core",
  "name": "Nexlify App Icon",

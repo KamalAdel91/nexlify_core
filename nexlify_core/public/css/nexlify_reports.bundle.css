@@ -97,8 +97,17 @@
     margin-inline: 0 !important;
     font-size: var(--text-md) !important;
 }
+.nexlify-floating-toolbar + .datatable {
+    margin-bottom: 1rem;
+}
 .nexlify-floating-toolbar + .datatable .dt-scrollable {
     margin-bottom: 0 !important;
+    overflow-x: auto !important;
+}
+/* in a form every row shows (--nexlify-rows-height, nexlify_reports.bundle.js): the page scrolls, not the table */
+.form-layout .datatable .dt-scrollable {
+    height: var(--nexlify-rows-height, calc(100vh - 240px));
+    overscroll-behavior: auto;
 }
 .nexlify-floating-toolbar + .datatable .dt-header .dt-cell__content {
     font-size: inherit !important;

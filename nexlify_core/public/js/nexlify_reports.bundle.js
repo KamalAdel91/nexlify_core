@@ -26,6 +26,7 @@ nexlify_reports.ENABLE_AUTO_LAYOUT_FIXES = true;
 // ============================================================
 
 const ROW_HEIGHT = 43; // a row of Frappe's small lists (embedded_list.scss)
+const MAX_OPEN_ROWS = 200; // a form's table with more rows than this scrolls inside itself
 const NEXLIFY_CACHE_VERSION = "v9"; // bump this if the persisted width schema changes
 
 // ============================================================
@@ -69,7 +70,7 @@ nexlify_reports.write_width_rules = function (wrapperEl, widths) {
 	nexlify_reports.align_columns(wrapperEl);
 	// Frappe placed the frozen columns by the widths before these
 	const datatable = wrapperEl.__nexlify_datatable;
-	if (datatable && datatable.style.refreshStickyColumns) datatable.style.refreshStickyColumns();
+	if (datatable && wrapperEl.isConnected && datatable.style.refreshStickyColumns) datatable.style.refreshStickyColumns();
 };
 
 // A column of amounts has its heading, and the dash of a zero, on the right with the amounts. Read from
@@ -822,6 +823,11 @@ nexlify_reports.hook_datatable_constructor = function () {
 				}
 				// before the rows are drawn: their places in the scroll are counted by this height
 				this.options.cellHeight = Math.max(ROW_HEIGHT, this.options.cellHeight);
+				const rows = data || this.options.data;
+				if (this.bodyScrollable && Array.isArray(rows)) {
+					const open = rows.length && rows.length <= MAX_OPEN_ROWS;
+					this.bodyScrollable.style.setProperty("--nexlify-rows-height", open ? `${rows.length * this.options.cellHeight}px` : "");
+				}
 				const result = origRefresh.call(this, data, columns);
 				// every datatable's first render (the constructor calls refresh) and each later one
 				nexlify_reports.on_datatable_ready(this);

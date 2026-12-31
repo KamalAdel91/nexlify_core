@@ -1,13 +1,14 @@
-/* Nexlify Report View: the report table, looking like Frappe's own table (frappe_datatable.scss),
+/* Nexlify Report View: the report table, looking like Frappe's own small lists (embedded_list.scss),
    with Frappe's colors so light and dark themes both work. */
 
 .nxv {
-	--nxv-line: var(--table-border-color, var(--border-color));
+	--nxv-line: var(--border-color);
 	--nxv-head: var(--subtle-fg);
 	--nxv-bg: var(--fg-color);
 	--nxv-ink: var(--text-color);
 	--nxv-muted: var(--text-muted);
-	--nxv-row-h: 35px;
+	--nxv-row-h: 43px;
+	--nxv-head-h: 38px;
 	position: relative;
 	/* the table's own layers (sticky header, frozen columns, group labels) stay inside it: Frappe's filters
 	   (z-index 5) and their drop-down lists always open over the table */
@@ -45,7 +46,7 @@ table.nxv-grid {
 .nxv-grid th,
 .nxv-grid td {
 	height: var(--nxv-row-h);
-	padding: 0 var(--padding-xs, 8px);
+	padding: 0 10px;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -53,7 +54,6 @@ table.nxv-grid {
 	text-align: start;
 	background: var(--nxv-bg);
 	border-bottom: 1px solid var(--nxv-line);
-	border-inline-end: 1px solid var(--nxv-line);
 }
 .nxv-grid .nxv-r { text-align: end; }
 .nxv-grid tbody td > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -68,11 +68,11 @@ table.nxv-grid {
 	z-index: 5;
 	background: var(--nxv-head);
 	font-weight: normal;
-	color: var(--nxv-ink);
+	color: var(--nxv-muted);
 	user-select: none;
 }
-.nxv-grid thead tr.nxv-hr th { top: 0; }
-.nxv-grid thead tr.nxv-fr th { top: var(--nxv-row-h); padding: 4px; height: 34px; background: var(--fg-color); }
+.nxv-grid thead tr.nxv-hr th { top: 0; height: var(--nxv-head-h); }
+.nxv-grid thead tr.nxv-fr th { top: var(--nxv-head-h); padding: 4px; height: 34px; background: var(--fg-color); }
 .nxv-grid th.nxv-th { cursor: pointer; padding-inline-end: 26px; position: sticky; }
 .nxv-grid th.nxv-th[draggable="true"] { cursor: grab; }
 .nxv-grid th.nxv-drop { box-shadow: inset 3px 0 0 var(--primary, #2490ef); }
@@ -96,6 +96,9 @@ table.nxv-grid {
 }
 .nxv-grid th.nxv-th:hover .nxv-th-menu,
 .nxv-th-menu:focus-visible { opacity: 1; }
+/* the heading of an amount ends where the amounts end; its menu shows over it on hover */
+.nxv-grid th.nxv-th.nxv-r { padding-inline-end: 10px; }
+.nxv-r .nxv-th-menu { background: var(--nxv-head); }
 .nxv-th-menu:hover { background: var(--nxv-bg); color: var(--nxv-ink); }
 .nxv-rz { position: absolute; inset-inline-end: 0; top: 0; bottom: 0; width: 5px; cursor: col-resize; }
 .nxv-rz:hover { background: var(--primary, #2490ef); opacity: 0.4; }
@@ -175,7 +178,7 @@ table.nxv-grid {
 .nxv-sum-part > div { display: inline !important; white-space: nowrap; }
 
 /* compact rows: shorter, a smaller type, less room around the text */
-.nxv.nxv-compact { --nxv-row-h: 26px; }
+.nxv.nxv-compact { --nxv-row-h: 26px; --nxv-head-h: 26px; }
 .nxv.nxv-compact .nxv-grid { font-size: 12px; }
 .nxv.nxv-compact .nxv-grid th,
 .nxv.nxv-compact .nxv-grid td { padding: 0 6px; }
@@ -240,13 +243,13 @@ body:not(.nxv-pending) .nxv-skel { display: none !important; }
 	background: var(--fg-color);
 	overflow: hidden;
 }
-.nxv-skel-head { height: 70px; background: var(--subtle-fg); border-bottom: 1px solid var(--table-border-color, var(--border-color)); }
+.nxv-skel-head { height: 72px; background: var(--subtle-fg); border-bottom: 1px solid var(--table-border-color, var(--border-color)); }
 .nxv-skel-row {
 	display: grid;
 	grid-template-columns: 1fr 140px 140px;
 	gap: 24px;
 	align-items: center;
-	height: 35px;
+	height: 43px;
 	padding: 0 12px;
 	border-bottom: 1px solid var(--table-border-color, var(--border-color));
 }

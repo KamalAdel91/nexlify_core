@@ -1,9 +1,9 @@
 /* ================================================================
-   Nexlify Reports — Minimal Tweaks
-   ================================================================
-   Every color here comes from the user's Nexlify theme (--nxt-*, set by
-   css/nexlify_themes.bundle.css), so a report looks like the rest of the
-   desk. Without a theme each falls back to the color it had before. */
+   Nexlify Reports: every table looks like Frappe's own small lists
+   (embedded_list.scss): a quiet grey header, plain words, a line under
+   each row and none between the columns, in a rounded frame. The colors
+   are Frappe's, never the theme's accent.
+   ================================================================ */
 
 /* ---- Negative numbers ---- */
 .nexlify-negative {
@@ -11,12 +11,55 @@
     font-weight: 600 !important;
 }
 
-/* ---- Header centered ---- */
-.dt-row-header .dt-cell {
-    justify-content: center !important;
+/* ---- The frame, and the lines under the rows only ---- */
+.datatable {
+    border: 1px solid var(--border-color);
+    --dt-border-color: var(--border-color);
+    font-variant-numeric: tabular-nums;
 }
-.dt-row-header .dt-cell__content {
-    text-align: center !important;
+.datatable .dt-cell {
+    border-left: 0;
+    border-right: 0;
+}
+.datatable .dt-header .dt-row:first-child .dt-cell {
+    border-top: 0;
+}
+/* the header's grey and the rows' lines reach the frame when the columns are narrower than it */
+.datatable .dt-header {
+    background-color: var(--subtle-fg);
+}
+.datatable .dt-row-filter {
+    background-color: var(--fg-color);
+}
+/* the lists' heights: a 38px header, 43px rows (ROW_HEIGHT in nexlify_reports.bundle.js), 10px at the
+   sides of the words. A row is as tall as its cells, or a strip shows under them. */
+.datatable .dt-row {
+    height: auto;
+}
+.datatable .dt-row-header .dt-cell {
+    height: 38px;
+}
+.datatable .dt-row-filter .dt-cell {
+    height: 34px;
+}
+.datatable .dt-row:not(.dt-row-filter) .dt-cell__content {
+    padding: 8px;
+}
+.datatable .dt-row-header .dt-cell__content {
+    padding-block: 6px;
+}
+
+/* a check box is no text to cut with dots */
+.datatable .dt-cell__content:has(> input[type="checkbox"]) {
+    text-overflow: clip;
+}
+
+/* ---- The header: Frappe's grey, plain muted words ---- */
+.datatable .dt-row-header .dt-cell,
+.datatable .dt-row-header .dt-cell__content {
+    background-color: var(--subtle-fg);
+    color: var(--text-muted) !important;
+    font-weight: 400;
 }
 
 /* ---- Thin scrollbar ---- */
@@ -47,41 +90,45 @@
     .datatable .dt-scrollable { max-height: none !important; overflow: visible !important; }
 }
 
-/* ---- Header text: the theme's accent, clearly different from the plain
-   body text, in both light and dark mode ---- */
-.dt-row-header .dt-cell__content {
-    color: var(--nxt-accent, #1e3a8a) !important;
-    font-weight: 700 !important;
+/* ---- A table inside a form or a window: as wide and as plain as the lists, whatever
+   the screen that made it asked for ---- */
+.nexlify-floating-toolbar + .datatable .dt-header,
+.nexlify-floating-toolbar + .datatable .dt-scrollable {
+    margin-inline: 0 !important;
+    font-size: var(--text-md) !important;
+}
+.nexlify-floating-toolbar + .datatable .dt-scrollable {
+    margin-bottom: 0 !important;
+}
+.nexlify-floating-toolbar + .datatable .dt-header .dt-cell__content {
+    font-size: inherit !important;
+}
+.nexlify-floating-toolbar + .datatable .dt-row:not(.dt-row-totalRow) .dt-cell {
+    font-weight: 400 !important;
 }
 
-[data-theme="dark"] .dt-row-header .dt-cell__content {
-    color: var(--nxt-accent, #5b93ff) !important;
-}
-
-/* ---- In a theme: the header row on a wash of the accent, like the lists'
-   heads, and the table's lines in the theme's border ---- */
-html[data-nexlify-theme] .dt-row-header .dt-cell {
-    background-color: color-mix(in srgb, var(--nxt-accent) 6%, var(--surface-base, var(--bg-color))) !important;
-}
-html[data-nexlify-theme] .datatable {
-    --dt-border-color: var(--border-color);
-    font-variant-numeric: tabular-nums;
-}
-html[data-nexlify-theme] .datatable .dt-cell {
-    border-color: color-mix(in srgb, var(--border-color) 80%, transparent);
-}
-
-/* ---- Floating Autofit / Reset toolbar above generic tables ---- */
+/* ---- Its Autofit / Reset buttons ---- */
 .nexlify-floating-toolbar {
     display: flex;
     justify-content: flex-end;
-    gap: 6px;
-    margin-bottom: 6px;
+    gap: 8px;
+    margin-bottom: 8px;
 }
-
 .nexlify-floating-toolbar .btn {
-    font-size: 11px !important;
-    padding: 3px 10px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: var(--radius, 8px);
+    font-size: var(--text-md);
+    color: var(--text-muted);
+}
+.nexlify-floating-toolbar .btn:hover {
+    color: var(--text-color);
+}
+.nexlify-floating-toolbar .btn .icon {
+    margin: 0;
 }
 
 /* ---- Search/filter input: consistent height everywhere, regardless
@@ -117,31 +164,15 @@ html[data-nexlify-theme] .datatable .dt-cell {
     filter: brightness(1.8) saturate(1.15);
 }
 
-[data-theme="dark"] .dt-row-totalRow .dt-cell {
-    background-color: #1f2937 !important;
+/* ---- The total row: the header's grey, bold ---- */
+.datatable .dt-row-totalRow .dt-cell {
+    background-color: var(--subtle-fg);
 }
-
-[data-theme="dark"] .dt-row-totalRow .dt-cell__content {
-    color: #f3f4f6 !important;
+.datatable .dt-row-totalRow .dt-cell__content,
+.datatable .dt-row-totalRow .dt-cell__content div {
+    color: var(--text-color) !important;
     font-weight: 700 !important;
 }
-
-[data-theme="dark"] .dt-row-totalRow .dt-cell__content div {
-    color: #f3f4f6 !important;
-}
-
-/* ---- In a theme the total row is a firmer wash of the accent, in both
-   modes, with the heading's ink ---- */
-html[data-nexlify-theme] .dt-row-totalRow .dt-cell {
-    background-color: color-mix(in srgb, var(--nxt-accent) 10%, var(--surface-base, var(--bg-color))) !important;
-    border-top: 1px solid color-mix(in srgb, var(--nxt-accent) 30%, transparent);
-}
-html[data-nexlify-theme] .dt-row-totalRow .dt-cell__content,
-html[data-nexlify-theme] .dt-row-totalRow .dt-cell__content div {
-    color: var(--heading-color) !important;
-    font-weight: 700 !important;
-}
-
 
 /* Keep native Frappe datatable sizing so the table can grow/shrink with the
    available space instead of forcing a width that causes jitter during scroll. */

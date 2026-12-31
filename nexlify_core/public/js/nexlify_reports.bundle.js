@@ -25,6 +25,7 @@ nexlify_reports.ENABLE_AUTO_LAYOUT_FIXES = true;
 // Constants
 // ============================================================
 
+const ROW_HEIGHT = 43; // a row of Frappe's small lists (embedded_list.scss)
 const NEXLIFY_CACHE_VERSION = "v9"; // bump this if the persisted width schema changes
 
 // ============================================================
@@ -65,6 +66,30 @@ nexlify_reports.write_width_rules = function (wrapperEl, widths) {
 	});
 	const styleEl = nexlify_reports.get_or_create_style_tag(instanceClass);
 	styleEl.textContent = rules.join("\n");
+	nexlify_reports.align_columns(wrapperEl);
+	// Frappe placed the frozen columns by the widths before these
+	const datatable = wrapperEl.__nexlify_datatable;
+	if (datatable && datatable.style.refreshStickyColumns) datatable.style.refreshStickyColumns();
+};
+
+// A column of amounts has its heading, and the dash of a zero, on the right with the amounts. Read from
+// the rows drawn: each screen aligns its amounts in its own way.
+nexlify_reports.align_columns = function (wrapperEl) {
+	const instanceClass = nexlify_reports.get_instance_class(wrapperEl);
+	if (!instanceClass) return;
+	const right = new Set();
+	wrapperEl.querySelectorAll(".dt-scrollable .dt-row[data-row-index] .dt-cell[data-col-index]").forEach((cell) => {
+		const col = cell.getAttribute("data-col-index");
+		const content = cell.querySelector(".dt-cell__content");
+		if (right.has(col) || !content) return;
+		// the amount may sit in a wrapper of its own (a negative one does)
+		const el = content.querySelector("[style*='text-align']") || content;
+		if (["right", "end"].includes(getComputedStyle(el).textAlign)) right.add(col);
+	});
+	const styleEl = nexlify_reports.get_or_create_style_tag(instanceClass);
+	const widths = styleEl.textContent.split("\n").filter((line) => line && !line.includes("text-align"));
+	right.forEach((col) => widths.push(`.${instanceClass} .dt-cell[data-col-index="${col}"] .dt-cell__content { text-align: right; padding-right: 8px; }`));
+	styleEl.textContent = widths.join("\n");
 };
 
 nexlify_reports.remove_width_rule_for_column = function (wrapperEl, colIndex) {
@@ -246,6 +271,7 @@ nexlify_reports.apply_zero_dash = function (wrapperEl) {
 	$(wrapperEl)
 		.find(".dt-row[data-row-index] .dt-cell__content")
 		.each(function () {
+			if (this.querySelector("input")) return; // a row's check box is not an empty value
 			const original = this.getAttribute("title") || this.textContent || "";
 			if (nexlify_reports.is_zero_value(original)) {
 				if (this.textContent.trim() !== "-") this.textContent = "-";
@@ -280,13 +306,26 @@ nexlify_reports.schedule_highlight = function (wrapperEl) {
 };
 
 // ============================================================
-// Smart stretch – never force expand
+// Tables inside forms and windows fill their place
 // ============================================================
+// A report keeps the widths of its texts and scrolls sideways. A small table inside a form shares the
+// room left between its columns, so it ends where the form's other tables end.
 
 nexlify_reports.stretch_widths_to_fill = function (wrapperEl, widths) {
-	// no forced stretching and no forced shrinking:
-	// wide tables stay wide and scroll horizontally instead
-	return widths;
+	if (!wrapperEl.__nexlify_toolbar_added) return widths;
+	const scroller = wrapperEl.querySelector(".dt-scrollable");
+	const filled = Object.assign({}, widths);
+	const cols = Object.keys(filled).filter((col) => {
+		if (!wrapperEl.querySelector(`.dt-row-header .dt-cell[data-col-index="${col}"] input[type="checkbox"]`)) return true;
+		filled[col] = 40;
+		return false;
+	});
+	const total = Object.values(filled).reduce((sum, w) => sum + w, 0);
+	const room = (scroller ? scroller.clientWidth : 0) - total;
+	if (room <= 0 || !cols.length) return filled;
+	const share = cols.reduce((sum, col) => sum + filled[col], 0);
+	cols.forEach((col) => (filled[col] += Math.floor((room * widths[col]) / share)));
+	return filled;
 };
 
 // ============================================================
@@ -337,7 +376,9 @@ nexlify_reports.watch_container_resize = function (wrapperEl) {
 			clearTimeout(resizeTimer);
 			resizeTimer = setTimeout(() => {
 				nexlify_reports.check_and_invalidate_on_resize(wrapperEl);
-				nexlify_reports.sync_widths_from_header(wrapperEl);
+				const own = wrapperEl.__nexlify_toolbar_added && nexlify_reports.load_widths(wrapperEl.__nexlify_persist_key);
+				if (own) nexlify_reports.apply_saved_widths(wrapperEl, own);
+				else nexlify_reports.sync_widths_from_header(wrapperEl);
 			}, 180);
 		});
 		ro.observe(measureEl);
@@ -361,7 +402,7 @@ nexlify_reports.fit_columns = function (wrapperEl, opts) {
 		requestAnimationFrame(() => {
 			const finalWidths = nexlify_reports.stretch_widths_to_fill(wrapperEl, widths);
 			nexlify_reports.write_width_rules(wrapperEl, finalWidths);
-			if (opts.persistKey) nexlify_reports.save_widths(opts.persistKey, finalWidths);
+			if (opts.persistKey) nexlify_reports.save_widths(opts.persistKey, widths);
 		});
 	});
 };
@@ -406,8 +447,8 @@ nexlify_reports.ensure_floating_toolbar = function (wrapperEl) {
 
 	const $bar = $(
 		'<div class="nexlify-floating-toolbar">' +
-			'<button type="button" class="btn btn-xs btn-default nexlify-floating-autofit" title="' + __("Autofit columns") + '" aria-label="' + __("Autofit columns") + '">' + __("Autofit") + '</button>' +
-			'<button type="button" class="btn btn-xs btn-default nexlify-floating-reset" title="' + __("Reset columns to default") + '" aria-label="' + __("Reset columns to default") + '">' + __("Reset columns") + '</button>' +
+			'<button type="button" class="btn btn-xs btn-default nexlify-floating-autofit" title="' + __("Autofit columns") + '" aria-label="' + __("Autofit columns") + '">' + frappe.utils.icon("move-horizontal", "sm") + __("Autofit") + '</button>' +
+			'<button type="button" class="btn btn-xs btn-default nexlify-floating-reset" title="' + __("Reset columns to default") + '" aria-label="' + __("Reset columns to default") + '">' + frappe.utils.icon("rotate-ccw", "sm") + __("Reset columns") + '</button>' +
 		'</div>'
 	);
 
@@ -518,6 +559,7 @@ nexlify_reports.observe_datatable = function (datatable) {
 	// mark the element itself (not just the datatable object) so the
 	// body-level fallback observer can recognize it's already covered
 	wrapperEl.__nexlify_observed = true;
+	wrapperEl.__nexlify_datatable = datatable;
 	nexlify_reports._tracked_wrappers.add(wrapperEl);
 
 	const isReportOrList =
@@ -778,6 +820,8 @@ nexlify_reports.hook_datatable_constructor = function () {
 				} catch (e) {
 					console.warn('nexlify_reports: error wrapping columns on refresh', e);
 				}
+				// before the rows are drawn: their places in the scroll are counted by this height
+				this.options.cellHeight = Math.max(ROW_HEIGHT, this.options.cellHeight);
 				const result = origRefresh.call(this, data, columns);
 				// every datatable's first render (the constructor calls refresh) and each later one
 				nexlify_reports.on_datatable_ready(this);
@@ -931,9 +975,12 @@ nexlify_reports.watch_table_height = function (datatable) {
 // observe_datatable's; a refresh with the same columns changes nothing.
 nexlify_reports.refit_on_new_columns = function (datatable) {
 	if (!datatable.__nexlify_last_signature) return;
-	if (nexlify_reports.get_column_signature(datatable) === datatable.__nexlify_last_signature) return;
 	const wrapperEl = $(datatable.wrapper).find(".datatable")[0];
 	if (!wrapperEl) return;
+	if (nexlify_reports.get_column_signature(datatable) === datatable.__nexlify_last_signature) {
+		// the first rows may have come with this refresh
+		return nexlify_reports.align_columns(wrapperEl);
+	}
 	const instanceClass = nexlify_reports.get_instance_class(wrapperEl);
 	const styleEl = instanceClass && document.getElementById("nexlify-autofit-style-" + instanceClass);
 	if (styleEl) styleEl.textContent = "";
@@ -959,11 +1006,10 @@ nexlify_reports.sync_widths_from_header = function (wrapperEl) {
 	});
 	if (!Object.keys(widths).length) return;
 
-	const finalWidths = nexlify_reports.stretch_widths_to_fill(wrapperEl, widths);
-	nexlify_reports.write_width_rules(wrapperEl, finalWidths);
+	nexlify_reports.write_width_rules(wrapperEl, widths);
 
 	if (wrapperEl.__nexlify_persist_key) {
-		nexlify_reports.save_widths(wrapperEl.__nexlify_persist_key, finalWidths);
+		nexlify_reports.save_widths(wrapperEl.__nexlify_persist_key, widths);
 	}
 };
 

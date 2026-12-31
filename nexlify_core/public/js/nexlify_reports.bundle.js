@@ -124,9 +124,11 @@ nexlify_reports.compute_content_widths = function (wrapperEl) {
 		|| $wrapper.find(".dt-cell__content").get(0);
 
 	let font = "12px sans-serif";
+	let spacing = 0; // between the letters: the canvas does not count it
 	if (sampleContent) {
 		const cs = getComputedStyle(sampleContent);
 		font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+		spacing = parseFloat(cs.letterSpacing) || 0;
 	}
 
 	const headerSample = $wrapper.find(".dt-row-header .dt-cell__content").get(0);
@@ -147,14 +149,14 @@ nexlify_reports.compute_content_widths = function (wrapperEl) {
 
 		const isHeader = !!this.closest(".dt-row-header");
 		const text = contentEl.getAttribute("title") || contentEl.textContent || "";
-		const w = nexlify_reports.measure_text_width(text.trim(), isHeader ? headerFont : font);
+		const w = nexlify_reports.measure_text_width(text.trim(), isHeader ? headerFont : font) + spacing * text.trim().length;
 
 		if (w > widths[colIndex]) widths[colIndex] = w;
 	});
 
 	Object.keys(widths).forEach((colIndex) => {
 		// padding + sort/filter icons
-		widths[colIndex] = Math.ceil(widths[colIndex] + 36);
+		widths[colIndex] = Math.ceil(widths[colIndex] + 42);
 	});
 
 	return widths;

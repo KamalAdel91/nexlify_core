@@ -54,6 +54,7 @@ table.nxv-grid {
 	text-align: start;
 	background: var(--nxv-bg);
 	border-bottom: 1px solid var(--nxv-line);
+	border-inline-end: 1px solid var(--nxv-line);
 }
 .nxv-grid .nxv-r { text-align: end; }
 .nxv-grid tbody td > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

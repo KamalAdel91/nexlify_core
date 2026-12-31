@@ -225,7 +225,7 @@ frappe.provide("nexlify.report_view");
 			this.saved_json = null;
 			this.active = STANDARD;
 			this.win = [-1, -1];
-			this.row_h = 35;
+			this.row_h = 43;
 			this.make();
 		}
 
@@ -664,7 +664,7 @@ frappe.provide("nexlify.report_view");
 					// a bold row (a tree's parent, a total) is wider
 					const bold = r.bold || r.__nxkids ? 1.1 : 1.08;
 					const tree = ci === 0 && this.is_tree ? (r.indent || 0) * 20 + 22 : 0;
-					w = Math.max(w, ctx.measureText(text).width * bold + 22 + tree);
+					w = Math.max(w, ctx.measureText(text).width * bold + 32 + tree);
 				});
 				out[c.fieldname] = Math.min(600, Math.max(60, Math.ceil(w)));
 			});

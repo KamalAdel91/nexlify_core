@@ -1,8 +1,9 @@
 /* ================================================================
    Nexlify Reports: every table looks like Frappe's own small lists
-   (embedded_list.scss): a quiet grey header, plain words, a line under
-   each row and none between the columns, in a rounded frame. The colors
-   are Frappe's, never the theme's accent.
+   (embedded_list.scss): a quiet grey header, plain words and a line under
+   each row, in a rounded frame. Reports have lines between the columns
+   too, tables inside forms have none. The colors are Frappe's, never the
+   theme's accent.
    ================================================================ */
 
 /* ---- Negative numbers ---- */
@@ -11,14 +12,21 @@
     font-weight: 600 !important;
 }
 
-/* ---- The frame, and the lines under the rows only ---- */
+/* ---- The frame and the lines ---- */
 .datatable {
     border: 1px solid var(--border-color);
     --dt-border-color: var(--border-color);
     font-variant-numeric: tabular-nums;
 }
-.datatable .dt-cell {
+/* the words stay inside the column's line, not over it */
+.datatable .dt-cell__content {
+    max-width: 100%;
+}
+/* the frame is the first column's line */
+.datatable .dt-cell:first-child {
     border-left: 0;
+}
+.nexlify-floating-toolbar + .datatable .dt-cell {
     border-right: 0;
 }
 .datatable .dt-header .dt-row:first-child .dt-cell {

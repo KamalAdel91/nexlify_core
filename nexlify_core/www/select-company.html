@@ -1,101 +1,100 @@
 {% extends "templates/web.html" %}
 
-{% block title %}{{ _("Choose company") }}{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
 
-{%- block navbar -%}{%- endblock -%}
-{%- block footer -%}{%- endblock -%}
-
-{% block content %}
+{% block head_include %}
+{{ include_style("login.bundle.css") }}
 <style>
-	.nxac-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 48px 20px; box-sizing: border-box; background: var(--bg-color, #f3f4f6); }
-	.nxac-card { width: 100%; max-width: 560px; background: var(--card-bg, #fff); border: 1px solid var(--border-color, #e5e7eb); border-radius: 14px; padding: 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; }
-	.nxac-user { font-size: 13px; color: var(--text-muted, #4b5563); font-weight: 500; }
-	.nxac-card h1 { margin: 6px 0 6px; font-size: 26px; font-weight: 600; }
-	.nxac-card p { margin: 0; font-size: 15px; color: var(--text-muted, #4b5563); line-height: 1.5; }
-	.nxac-list { display: flex; flex-direction: column; gap: 10px; }
-	.nxac-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border-color, #d1d5db); background: var(--card-bg, #fff); cursor: pointer; text-align: left; font: inherit; color: inherit; }
-	.nxac-item[aria-pressed="true"] { border: 2px solid #1d4ed8; background: #eff6ff; }
-	.nxac-abbr { width: 44px; height: 44px; border-radius: 10px; background: #e0e7ff; color: #1e3a8a; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; flex-shrink: 0; }
-	.nxac-name { font-size: 16px; font-weight: 600; display: block; }
-	.nxac-meta { font-size: 13px; color: var(--text-muted, #4b5563); display: block; }
-	.nxac-badge { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 10px; background: #e0e7ff; color: #1e3a8a; font-size: 11px; font-weight: 600; vertical-align: middle; }
-	.nxac-note { font-size: 13px; color: var(--text-muted, #4b5563); }
-	.nxac-go { height: 48px; border-radius: 10px; border: 0; background: #1d4ed8; color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
-	.nxac-go[disabled] { opacity: .6; cursor: default; }
-	.nxac-error { color: #b91c1c; font-size: 14px; display: none; }
+	#company { background: var(--surface-base); }
+	#company span { flex: 1; text-align: start; }
+	.company-list { width: auto; padding: 6px; }
+	.company-list .es-menu__item { padding-inline-start: calc(8px + var(--depth) * 20px); }
+	.company-list .es-menu__item:is(:hover, :focus) { background: var(--surface-alpha-gray-2); }
+	.company-list .es-menu__description { display: inline; margin-inline-start: 8px; }
 </style>
+{% endblock %}
 
-<div class="nxac-wrap">
-	<div class="nxac-card">
-		<div>
-			<div class="nxac-user">{{ _("Signed in as") }} {{ user | e }}</div>
-			<h1>{{ _("Which company are you working in?") }}</h1>
-			<p>{{ _("You'll only see this company's documents, reports and records until you switch.") }}</p>
+{% block page_content %}
+<section class="for-login">
+	<div class="page-card flex flex-col gap-5">
+		<div class="page-card-head flex flex-col items-start gap-4 text-left">
+			<img class="app-logo" src="{{ logo | e }}" alt="">
+			<h4 class="text-3xl-bold text-ink-gray-9 w-full mt-0 mb-0">{{ _("Choose Company") }}</h4>
+			{% if not companies %}
+			<p class="text-p-base text-ink-gray-6 mb-0">{{ _("You don't have access to any company. Please contact your system manager.") }}</p>
+			{% endif %}
 		</div>
-
 		{% if companies %}
-		<div class="nxac-list" role="group" aria-label="{{ _('Companies') }}">
-			{% for c in companies %}
-			<button type="button" class="nxac-item" data-company="{{ c.name | e }}"
-				style="margin-inline-start: {{ c.depth * 24 }}px; width: calc(100% - {{ c.depth * 24 }}px);"
-				aria-pressed="{{ 'true' if (active == c.name or (not active and loop.first)) else 'false' }}">
-				<span class="nxac-abbr">{{ (c.abbr or c.name[:2]) | e }}</span>
-				<span>
-					<span class="nxac-name">{{ (c.company_name or c.name) | e }}{% if c.group_scope %}<span class="nxac-badge">{{ _("All companies under it") }}</span>{% endif %}</span>
-					<span class="nxac-meta">{{ ([c.country, c.default_currency] | select | join(" · ")) | e }}</span>
-				</span>
+		<div class="flex flex-col gap-1.5">
+			<label class="text-base text-ink-gray-5 w-full mb-0" for="company">{{ _("Company") }}</label>
+			<button type="button" class="es-button w-full" data-variant="outline" data-size="md" id="company">
+				<span></span>
+				<svg class="icon icon-sm" aria-hidden="true"><use href="#icon-chevron-down"></use></svg>
 			</button>
-			{% endfor %}
 		</div>
-		<div class="nxac-note">{{ _("Only companies you have access to are listed. Your choice applies to this session only.") }}</div>
-		<div class="nxac-error" id="nxac-error"></div>
-		<button type="button" class="nxac-go" id="nxac-go">{{ _("Continue") }}</button>
-		{% else %}
-		<p>{{ _("You don't have access to any company. Please contact your system manager.") }}</p>
+		<button type="button" class="es-button w-full" data-variant="solid" data-size="md" id="continue">{{ _("Continue") }}</button>
 		{% endif %}
 	</div>
-</div>
+</section>
+{% endblock %}
 
+{% block script %}
+{% if companies %}
 <script>
-(function () {
-	var items = document.querySelectorAll(".nxac-item");
-	var go = document.getElementById("nxac-go");
-	var err = document.getElementById("nxac-error");
-	if (!go) return;
+frappe.ready(() => {
+	const companies = {{ companies | tojson }};
+	const field = document.getElementById("company");
+	let picked;
 
-	items.forEach(function (btn) {
-		btn.addEventListener("click", function () {
-			items.forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
-			btn.setAttribute("aria-pressed", "true");
+	function pick(company) {
+		picked = company;
+		field.querySelector("span").textContent = company.company_name || company.name;
+	}
+	pick(companies.find((c) => c.name === {{ active | tojson }}) || companies[0]);
+
+	const list = new frappe.ui.Popover({
+		trigger: field,
+		css_class: "company-list",
+		content: () => {
+			const $rows = $("<div>").width(field.offsetWidth - 14); // less the list's own edges
+			companies.forEach((c) => {
+				const $label = $('<span class="es-menu__label">').text(c.company_name || c.name);
+				if (c.is_group) {
+					$('<span class="es-menu__description">').text({{ _("All Companies") | tojson }}).appendTo($label);
+				}
+				$('<button type="button" class="es-menu__item">')
+					.css("--depth", c.depth)
+					.attr({ "data-state": c === picked ? "checked" : null })
+					.append($label)
+					.on("click", () => {
+						pick(c);
+						list.close("escape"); // gives the focus back to the field
+					})
+					.appendTo($rows);
+			});
+			return $rows;
+		},
+		on_open: () => list.panel.querySelector("[data-state=checked]").focus(),
+	});
+	$(document).on("keydown", ".company-list .es-menu__item", (e) => {
+		const row = { ArrowDown: e.currentTarget.nextSibling, ArrowUp: e.currentTarget.previousSibling }[e.key];
+		if (row === undefined) return;
+		e.preventDefault();
+		row?.focus();
+	});
+
+	$("#continue").on("click", function () {
+		frappe.call({
+			method: "nexlify_core.nexlify_core.active_company.set_active_company",
+			args: { company: picked.name },
+			btn: this,
+			callback: (r) => {
+				if (!r.exc) window.location.href = {{ redirect_to | tojson }};
+			},
 		});
 	});
-
-	go.addEventListener("click", function () {
-		var picked = document.querySelector('.nxac-item[aria-pressed="true"]');
-		if (!picked) return;
-		go.disabled = true;
-		err.style.display = "none";
-
-		fetch("/api/method/nexlify_core.nexlify_core.active_company.set_active_company", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				"Accept": "application/json",
-				"X-Frappe-CSRF-Token": {{ csrf | tojson }}
-			},
-			body: JSON.stringify({ company: picked.getAttribute("data-company") })
-		})
-			.then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); })
-			.then(function (res) {
-				if (!res.ok) throw new Error((res.body && res.body.exception) || "Could not switch company");
-				window.location.href = {{ redirect_to | tojson }};
-			})
-			.catch(function (e) {
-				err.textContent = e.message;
-				err.style.display = "block";
-				go.disabled = false;
-			});
-	});
-})();
+});
 </script>
+{% endif %}
 {% endblock %}

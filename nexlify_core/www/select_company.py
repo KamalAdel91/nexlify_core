@@ -1,5 +1,6 @@
 import frappe
 from frappe import _
+from frappe.core.doctype.navbar_settings.navbar_settings import get_app_logo
 
 from nexlify_core.nexlify_core.active_company import (
 	PICKER_PATH,
@@ -26,7 +27,8 @@ def get_context(context):
 
 	context.no_header = 1
 	context.no_breadcrumbs = 1
-	context.title = _("Choose company")
+	context.title = _("Choose Company")
+	context.logo = get_app_logo()
 	companies = get_allowed_companies()
 	# Indent each company under its parent, when the parent is in the list too.
 	by_name = {c.name: c for c in companies}
@@ -36,10 +38,7 @@ def get_context(context):
 			depth += 1
 			parent = by_name[parent].parent_company
 		c.depth = depth
-		c.group_scope = bool(c.is_group)
 	context.companies = companies
 	context.active = (frappe.session.data or {}).get(SESSION_KEY)
 	context.redirect_to = redirect_to
-	context.user = frappe.session.user
-	context.csrf = frappe.sessions.get_csrf_token()
 	return context

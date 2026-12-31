@@ -1014,6 +1014,50 @@
 	--nxt-border: #2a2e3a;
 }
 
+/* ---------------------------------------------------------------- Frappe's own look in a color */
+
+/* the user's accent on what Frappe draws in black: the primary buttons, what is checked, the active
+   tab and the sidebar's row. Nothing else of Frappe's look changes. */
+html[data-nexlify-accent] {
+	--nxt-accent: var(--nxt-user-accent-text);
+	--primary: var(--nxt-user-accent);
+	--btn-primary: var(--nxt-user-accent);
+	--checkbox-gradient: linear-gradient(var(--nxt-user-accent), var(--nxt-user-accent));
+}
+html[data-nexlify-accent][data-theme="dark"] {
+	--nxt-accent: color-mix(in srgb, var(--nxt-user-accent) 75%, #fff);
+}
+html[data-nexlify-accent] .btn.btn-primary {
+	color: var(--nxt-user-accent-ink);
+}
+html[data-nexlify-accent] .btn.btn-primary:active {
+	color: var(--nxt-user-accent-ink) !important;
+	background-color: color-mix(in srgb, var(--nxt-user-accent) 78%, #000) !important;
+}
+html[data-nexlify-accent] .es-button:not([data-theme="red"]) {
+	--bt-solid-bg: var(--nxt-user-accent);
+	--bt-solid-bg-hover: color-mix(in srgb, var(--nxt-user-accent) 88%, #000);
+	--bt-solid-bg-active: color-mix(in srgb, var(--nxt-user-accent) 78%, #000);
+	--bt-solid-fg: var(--nxt-user-accent-ink);
+}
+html[data-nexlify-accent] input[type="checkbox"]:is(:checked, :indeterminate):not(:disabled) {
+	background-color: var(--nxt-user-accent);
+}
+html[data-nexlify-accent] input:checked + .slider,
+html[data-nexlify-accent] .input-area:has(input:checked) ~ .switch-visual {
+	background-color: var(--nxt-user-accent) !important;
+}
+html[data-nexlify-accent] .form-tabs-list .form-tabs .nav-item .nav-link.active {
+	color: var(--nxt-accent);
+	border-bottom-color: var(--nxt-accent);
+}
+html[data-nexlify-accent] .body-sidebar .active-sidebar {
+	background: color-mix(in srgb, var(--nxt-accent) 12%, var(--surface-elevation-3));
+}
+html[data-nexlify-accent] .body-sidebar .active-sidebar .item-anchor {
+	color: var(--nxt-accent);
+}
+
 /* ---------------------------------------------------------------- the desk in a theme, any kind */
 
 html[data-nexlify-theme] {
@@ -3077,6 +3121,9 @@ html[data-nexlify-theme] .kanban .kanban-card {
 .nxt-swatch.selected {
 	box-shadow: 0 0 0 2px var(--surface-base, #fff), 0 0 0 4px var(--swatch);
 }
+.nxt-color-picker.no-accent [data-key="accent"] .nxt-swatch.selected {
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
 .nxt-swatch:focus-visible {
 	outline: none;
 	box-shadow: 0 0 0 2px var(--surface-base, #fff), 0 0 0 4px var(--ink-gray-8);
@@ -3121,6 +3168,10 @@ html[data-nexlify-theme] .kanban .kanban-card {
 	--nxt-btn: var(--ink-gray-8);
 	--nxt-accent2: var(--ink-gray-7);
 	background: var(--surface-gray-1);
+}
+html[data-nexlify-accent] .nxt-theme-preview:not([data-nexlify-theme]) {
+	--nxt-btn: var(--nxt-user-accent);
+	--nxt-accent2: var(--nxt-user-accent);
 }
 
 .nxt-theme-footer {

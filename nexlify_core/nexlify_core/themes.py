@@ -5,7 +5,8 @@ A theme is a *business* theme (a bookkeeping app's desk: dark sidebar, white pag
 a drawing over Frappe's own surfaces), each in a light and a dark version. The
 user's choice is kept as their default `nexlify_theme`, so it follows them to every device. A user
 with no choice gets the site's default (Nexlify Theme Settings > Default Theme, else `DEFAULT`);
-"frappe" is Frappe's original look, chosen on purpose. The same settings turn the themes off for the whole
+"frappe" is Frappe's original look, chosen on purpose, and "frappe_color" is that look with the user's
+own accent. The same settings turn the themes off for the whole
 site. The themes themselves are in public/js/nexlify_themes.bundle.js and
 public/css/nexlify_themes.bundle.css.
 """
@@ -19,8 +20,9 @@ BUSINESS = ("ledger", "slate", "indigo", "teal", "ember", "mono", "custom")
 STYLES = ("warm", "rose", "ocean", "prism", "sage", "mint", "linen", "mist")
 SCENES = ("sakura", "candy", "lavender", "nile", "sahel", "desert", "ramadan", "forest", "aurora", "night")
 NONE = "frappe"
+COLORED = "frappe_color"
 DEFAULT = "ledger"
-THEMES = BUSINESS + STYLES + SCENES + (NONE,)
+THEMES = BUSINESS + STYLES + SCENES + (NONE, COLORED)
 
 
 def boot_settings():
@@ -57,7 +59,7 @@ HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 @frappe.whitelist()
 def set_theme_colors(accent: str, sidebar: str):
-	"""Keep the user's own accent and sidebar colors, for the Custom business theme."""
+	"""Keep the user's own accent and sidebar colors, for the Custom business theme and Frappe's look in a color."""
 	for color in (accent, sidebar):
 		if not HEX_COLOR.match(color or ""):
 			frappe.throw(_("{0} is not a color like #1a2b3c.").format(color))

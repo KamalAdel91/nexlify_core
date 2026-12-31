@@ -703,7 +703,10 @@ frappe.provide("nexlify.themes");
 	const SITE = (frappe.boot && frappe.boot.nexlify_themes) || { enabled: 0, default: "ledger", dock_labels: 0, pane: "dark" };
 	T.ENABLED = !!SITE.enabled;
 	T.NONE = "frappe";
-	T.COLORED = "frappe_color"; // Frappe's original look in the user's accent
+	// Frappe's original look in the user's colors: which of them each name puts on it
+	T.COLORED = { frappe_color: ["accent"], frappe_sidebar: ["sidebar"], frappe_color_sidebar: ["accent", "sidebar"] };
+	const PARTS = ["accent", "sidebar"];
+	const frappe_in = (parts) => Object.keys(T.COLORED).find((name) => T.COLORED[name].join() === parts.join()) || "";
 	T.DEFAULT = SITE.default === T.NONE ? "" : SITE.default;
 
 	T.scene_svg = function (name, cls = "nxt-scene-svg") {
@@ -773,22 +776,23 @@ frappe.provide("nexlify.themes");
 
 	T.current = function () {
 		const root = document.documentElement;
-		return root.getAttribute("data-nexlify-theme") || (root.hasAttribute("data-nexlify-accent") ? T.COLORED : "");
+		return root.getAttribute("data-nexlify-theme") || frappe_in(PARTS.filter((part) => root.hasAttribute(`data-nexlify-${part}`)));
 	};
 
 	// the theme the user's default asks for: theirs, the site's when they have none, nothing for "frappe"
 	T.chosen = function () {
 		const stored = frappe.defaults.get_user_default("nexlify_theme") || "";
 		if (stored === T.NONE) return "";
-		return kind_of(stored) || stored === T.COLORED ? stored : T.DEFAULT;
+		return kind_of(stored) || T.COLORED[stored] ? stored : T.DEFAULT;
 	};
 
 	// put `name` on the page (or take the theme away, for none)
 	T.apply = function (name) {
 		const root = document.documentElement;
 		const kind = kind_of(name);
-		root.toggleAttribute("data-nexlify-accent", name === T.COLORED);
-		if (name === T.COLORED) apply_colors(T.colors());
+		const parts = T.COLORED[name] || [];
+		PARTS.forEach((part) => root.toggleAttribute(`data-nexlify-${part}`, parts.includes(part)));
+		if (parts.length) apply_colors(T.colors());
 		if (!kind) name = "";
 		document.querySelectorAll(".nxt-scene, .nxt-aurora").forEach((el) => el.remove());
 		if (!name) {
@@ -817,11 +821,18 @@ frappe.provide("nexlify.themes");
 		document.body.prepend(scene);
 	};
 
+	// the choices are saved one after the other: they are rows of one user, and together they collide
+	let saved = Promise.resolve();
+	const save = (method, args) => {
+		saved = saved.catch(() => {}).then(() => frappe.xcall(`nexlify_core.nexlify_core.themes.${method}`, args));
+		return saved;
+	};
+
 	T.set = function (name) {
 		T.apply(name);
 		const stored = name || T.NONE;
 		frappe.boot.user.defaults.nexlify_theme = stored;
-		return frappe.xcall("nexlify_core.nexlify_core.themes.set_theme", { theme: stored });
+		return save("set_theme", { theme: stored });
 	};
 
 	// the user's own colors for the Custom business theme and Frappe's look in a color (the defaults until they pick)
@@ -854,11 +865,11 @@ frappe.provide("nexlify.themes");
 		return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 	}
 
-	// keep the user's colors and put them on the page
-	T.set_colors = function (colors) {
+	// put the user's colors on the page, and keep them unless they are still being picked
+	T.set_colors = function (colors, keep = true) {
 		Object.assign(frappe.boot.user.defaults, { nexlify_accent: colors.accent, nexlify_sidebar: colors.sidebar });
 		apply_colors(colors);
-		return frappe.xcall("nexlify_core.nexlify_core.themes.set_theme_colors", colors);
+		if (keep) return save("set_theme_colors", colors);
 	};
 
 	// a business theme's sidebar: the dark pane (the theme's own sidebar color) or a light one; the
@@ -871,12 +882,13 @@ frappe.provide("nexlify.themes");
 	T.set_pane = function (pane) {
 		frappe.boot.user.defaults.nexlify_pane = pane;
 		document.documentElement.setAttribute("data-nexlify-pane", pane);
-		return frappe.xcall("nexlify_core.nexlify_core.themes.set_theme_pane", { pane });
+		return save("set_theme_pane", { pane });
 	};
 
 	// the picker under the business themes: swatches for the accent and the sidebar, and a well for
-	// any other color. Picking one keeps the colors and selects Custom (through `select`); an accent
-	// picked on Frappe's original look colors that look instead.
+	// any other color. Picking one keeps the colors and selects Custom (through `select`); on
+	// Frappe's original look they color that look instead, where the dark pane is the sidebar's color
+	// and the light one is Frappe's own sidebar.
 	function color_picker(select) {
 		const colors = T.colors();
 		const row = (key, swatches) => {
@@ -904,27 +916,45 @@ frappe.provide("nexlify.themes");
 			<label>${__("Accent")}</label>${row("accent", T.ACCENTS)}
 			<label>${__("Sidebar")}</label>${row("sidebar", T.SIDEBARS)}
 		</div>`);
-		// the pane goes with any business theme; from another kind it brings the first business theme
+		const on_frappe = () => !kind_of(T.current());
+		const frappe_with = (part, on) => {
+			const now = T.COLORED[T.current()] || [];
+			return frappe_in(PARTS.filter((p) => (p === part ? on : now.includes(p))));
+		};
+		// what is marked as chosen follows the page: a color Frappe's look does not have is not marked
+		$picker.mark = () => {
+			const parts = on_frappe() ? T.COLORED[T.current()] || [] : PARTS;
+			PARTS.forEach((part) => $picker.find(`[data-key=${part}]`).toggleClass("unused", !parts.includes(part)));
+			const pane = on_frappe() ? (parts.includes("sidebar") ? "dark" : "light") : T.pane();
+			$picker.find(".nxt-pane").each((_, el) => $(el).toggleClass("selected", el.dataset.pane === pane));
+		};
+		// the pane goes with Frappe's look and any business theme; from another kind it brings the first
+		// business theme
 		$picker.on("click", ".nxt-pane", (e) => {
 			const name = e.currentTarget.dataset.pane;
-			$picker.find(".nxt-pane").each((_, el) => $(el).toggleClass("selected", el.dataset.pane === name));
 			T.set_pane(name);
-			if (kind_of(T.current()) !== "business") select("ledger");
+			if (on_frappe()) select(frappe_with("sidebar", name === "dark"));
+			else if (kind_of(T.current()) !== "business") select("ledger");
+			$picker.mark();
 		});
-		const pick = ($row, color) => {
-			const next = Object.assign(T.colors(), { [$row.data("key")]: color });
+		const pick = ($row, color, keep) => {
+			const part = $row.data("key");
+			const next = Object.assign(T.colors(), { [part]: color });
 			$row.find(".nxt-swatch").each((_, el) => $(el).toggleClass("selected", el.dataset.color === color));
 			const $well = $row.find(".nxt-color-well");
 			const own = !$row.find(`.nxt-swatch[data-color="${color}"]`).length;
 			$well.toggleClass("has-color", own).css("--swatch", own ? color : "#888");
 			$well.find("input").val(color);
-			T.set_colors(next);
-			const on_frappe = ["", T.COLORED].includes(T.current());
-			const theme = on_frappe && $row.data("key") === "accent" ? T.COLORED : "custom";
+			T.set_colors(next, keep);
+			// the light pane would hide the sidebar's color
+			if (part === "sidebar" && T.pane() !== "dark") T.set_pane("dark");
+			const theme = on_frappe() ? frappe_with(part, true) : "custom";
 			if (T.current() !== theme) select(theme);
+			$picker.mark();
 		};
 		$picker.on("click", ".nxt-swatch", (e) => pick($(e.target).closest(".nxt-color-row"), e.target.dataset.color));
-		$picker.on("input", "input[type=color]", (e) => pick($(e.target).closest(".nxt-color-row"), e.target.value));
+		$picker.on("input", "input[type=color]", (e) => pick($(e.target).closest(".nxt-color-row"), e.target.value, false));
+		$picker.on("change", "input[type=color]", (e) => pick($(e.target).closest(".nxt-color-row"), e.target.value));
 		return $picker;
 	}
 
@@ -939,14 +969,13 @@ frappe.provide("nexlify.themes");
 			(this.$nexlify || []).forEach(($s) => $s.remove());
 			this.$nexlify = [];
 			const $cards = [];
-			// Frappe's card stands for its look in a color too
-			const card_of = (name) => (name === T.COLORED ? "" : name);
-			// no accent is marked as chosen while Frappe's look has none
-			const mark_accent = () => this.dialog.$wrapper.find(".nxt-color-picker").toggleClass("no-accent", !T.current());
+			let $picker;
+			// Frappe's card stands for its look in the user's colors too
+			const card_of = (name) => (T.COLORED[name] ? "" : name);
 			const select = (name) => {
 				$cards.forEach(($c) => $c.toggleClass("selected", $c.data("theme") === card_of(name)));
 				T.set(name);
-				mark_accent();
+				$picker.mark();
 			};
 			const card = (theme) => {
 				const $card = $(`<div class="nxt-theme-card${card_of(T.current()) === theme.name ? " selected" : ""}">
@@ -979,12 +1008,12 @@ frappe.provide("nexlify.themes");
 				// Frappe's original look sits with the first group
 				if (i === 0) $grid.append(card({ name: "", label: __("Frappe"), info: __("Frappe's original look") }));
 				group.themes.forEach((theme) => $grid.append(card(theme)));
-				if (group.name === "business") $section.append(color_picker(select));
+				if (group.name === "business") $section.append(($picker = color_picker(select)));
 				$after.after($section);
 				$after = $section;
 				this.$nexlify.push($section);
 			});
-			mark_accent();
+			$picker.mark();
 		};
 	}
 

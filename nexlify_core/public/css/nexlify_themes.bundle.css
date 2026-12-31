@@ -1058,6 +1058,43 @@ html[data-nexlify-accent] .body-sidebar .active-sidebar .item-anchor {
 	color: var(--nxt-accent);
 }
 
+/* the user's color on Frappe's sidebar and dock: inside them Frappe's own tokens take the ink the
+   color can carry; the sizes and the shapes stay Frappe's */
+html[data-nexlify-sidebar] {
+	--nxt-sidebar: var(--nxt-user-sidebar);
+	--nxt-side-ink: var(--nxt-user-side-ink);
+}
+html[data-nexlify-sidebar][data-theme="dark"] {
+	--nxt-sidebar: color-mix(in srgb, var(--nxt-user-sidebar) 60%, #0b0c12);
+	--nxt-side-ink: #ffffff;
+}
+html[data-nexlify-sidebar] :is(.body-sidebar, .dock) {
+	--ink-gray-9: var(--nxt-side-ink);
+	--ink-gray-8: var(--nxt-side-ink);
+	--ink-gray-7: color-mix(in srgb, var(--nxt-side-ink) 88%, var(--nxt-sidebar));
+	--ink-gray-6: color-mix(in srgb, var(--nxt-side-ink) 78%, var(--nxt-sidebar));
+	--ink-gray-5: color-mix(in srgb, var(--nxt-side-ink) 65%, var(--nxt-sidebar));
+	--ink-gray-4: color-mix(in srgb, var(--nxt-side-ink) 50%, var(--nxt-sidebar));
+	--surface-gray-2: color-mix(in srgb, var(--nxt-side-ink) 8%, transparent);
+	--surface-gray-3: color-mix(in srgb, var(--nxt-side-ink) 12%, transparent);
+	--surface-elevation-3: color-mix(in srgb, var(--nxt-side-ink) 15%, transparent);
+	--outline-gray-1: color-mix(in srgb, var(--nxt-side-ink) 10%, transparent);
+	--outline-gray-2: color-mix(in srgb, var(--nxt-side-ink) 14%, transparent);
+	--outline-gray-3: color-mix(in srgb, var(--nxt-side-ink) 18%, transparent);
+	--dock-bg: var(--nxt-sidebar);
+	--dock-ink: var(--ink-gray-5);
+	--dock-ink-hover: var(--ink-gray-7);
+	--dock-ink-active: var(--ink-gray-8);
+	background: var(--nxt-sidebar);
+	color: var(--nxt-side-ink);
+}
+html[data-nexlify-accent][data-nexlify-sidebar] .body-sidebar .active-sidebar {
+	background: var(--nxt-user-accent);
+}
+html[data-nexlify-accent][data-nexlify-sidebar] .body-sidebar .active-sidebar .item-anchor {
+	color: var(--nxt-user-accent-ink);
+}
+
 /* ---------------------------------------------------------------- the desk in a theme, any kind */
 
 html[data-nexlify-theme] {
@@ -3121,7 +3158,7 @@ html[data-nexlify-theme] .kanban .kanban-card {
 .nxt-swatch.selected {
 	box-shadow: 0 0 0 2px var(--surface-base, #fff), 0 0 0 4px var(--swatch);
 }
-.nxt-color-picker.no-accent [data-key="accent"] .nxt-swatch.selected {
+.nxt-color-row.unused .nxt-swatch.selected {
 	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .nxt-swatch:focus-visible {
@@ -3172,6 +3209,9 @@ html[data-nexlify-theme] .kanban .kanban-card {
 html[data-nexlify-accent] .nxt-theme-preview:not([data-nexlify-theme]) {
 	--nxt-btn: var(--nxt-user-accent);
 	--nxt-accent2: var(--nxt-user-accent);
+}
+html[data-nexlify-sidebar] .nxt-style-preview:not([data-nexlify-theme] .nxt-style-preview) .sb {
+	background: var(--nxt-user-sidebar);
 }
 
 .nxt-theme-footer {

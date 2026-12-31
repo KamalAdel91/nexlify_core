@@ -5,8 +5,8 @@ A theme is a *business* theme (a bookkeeping app's desk: dark sidebar, white pag
 a drawing over Frappe's own surfaces), each in a light and a dark version. The
 user's choice is kept as their default `nexlify_theme`, so it follows them to every device. A user
 with no choice gets the site's default (Nexlify Theme Settings > Default Theme, else `DEFAULT`);
-"frappe" is Frappe's original look, chosen on purpose, and "frappe_color" is that look with the user's
-own accent. The same settings turn the themes off for the whole
+"frappe" is Frappe's original look, chosen on purpose, and the `COLORED` ones are that look with the
+user's own accent, sidebar color, or both. The same settings turn the themes off for the whole
 site. The themes themselves are in public/js/nexlify_themes.bundle.js and
 public/css/nexlify_themes.bundle.css.
 """
@@ -20,9 +20,9 @@ BUSINESS = ("ledger", "slate", "indigo", "teal", "ember", "mono", "custom")
 STYLES = ("warm", "rose", "ocean", "prism", "sage", "mint", "linen", "mist")
 SCENES = ("sakura", "candy", "lavender", "nile", "sahel", "desert", "ramadan", "forest", "aurora", "night")
 NONE = "frappe"
-COLORED = "frappe_color"
+COLORED = ("frappe_color", "frappe_sidebar", "frappe_color_sidebar")
 DEFAULT = "ledger"
-THEMES = BUSINESS + STYLES + SCENES + (NONE, COLORED)
+THEMES = BUSINESS + STYLES + SCENES + (NONE,) + COLORED
 
 
 def boot_settings():

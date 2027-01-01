@@ -1038,8 +1038,8 @@ frappe.provide("nexlify.themes");
 		const PEEK = "nxt-sidebar-peek";
 		const OPEN_AFTER = 50; // the pointer only crossing from the dock to the page opens nothing
 		const FOLD_AFTER = 100;
-		let timer;
-		let clicked = null; // where a row was clicked, until the pointer moves on
+		let opening, folding; // the waits before it opens and before it folds
+		let outside = false; // the pointer is off the sidebar
 		let pointer = "mouse"; // what was last pressed with: mouse, touch or pen
 
 		const peeking = () => frappe.app.sidebar.sidebar_expanded && frappe.app.sidebar.wrapper.hasClass(PEEK);
@@ -1047,6 +1047,8 @@ frappe.provide("nexlify.themes");
 		function peek() {
 			const sidebar = frappe.app.sidebar;
 			if (sidebar.sidebar_expanded) return;
+			// the pointer is there to click the arrow, which would move away under it
+			if (sidebar.wrapper.find(".sidebar-edge:hover, .sidebar-collapse-arrow:hover").length) return;
 			// the notifications lie where the sidebar would open
 			if (frappe.ui.sidebar_panels?.open_panel) return;
 			sidebar.sidebar_expanded = true;
@@ -1061,7 +1063,7 @@ frappe.provide("nexlify.themes");
 			const sidebar = frappe.app.sidebar;
 			// a menu opened from the sidebar lies outside it: the sidebar waits for it to close
 			if (peeking() && sidebar.wrapper.find(".shell-header.active-sidebar, .user-menu-active").length) {
-				timer = setTimeout(fold, FOLD_AFTER);
+				folding = setTimeout(fold, FOLD_AFTER);
 				return;
 			}
 			const open = peeking();
@@ -1071,27 +1073,44 @@ frappe.provide("nexlify.themes");
 			sidebar.apply_expanded_state();
 		}
 
-		$(document)
-			.on("pointerenter", ".body-sidebar-container", (e) => {
-				clearTimeout(timer);
-				// the page's loading cover comes and goes over a pointer that rests where it clicked
-				const resting = clicked && Math.hypot(e.clientX - clicked.x, e.clientY - clicked.y) < 4;
-				if (resting) return;
-				clicked = null;
-				if (e.pointerType === "mouse" && !frappe.is_mobile()) timer = setTimeout(peek, OPEN_AFTER);
-			})
-			.on("pointerleave", ".body-sidebar-container", (e) => {
-				if (e.pointerType !== "mouse") return; // a lifted finger leaves too
-				clearTimeout(timer);
-				timer = setTimeout(fold, FOLD_AFTER);
-			});
+		function leave() {
+			if (outside) return;
+			outside = true;
+			clearTimeout(opening);
+			folding = setTimeout(fold, FOLD_AFTER);
+		}
+
+		// where the pointer is, not what is under it: the page's loading cover comes over the sidebar after a
+		// row is clicked, and the sidebar stays open until the pointer itself goes off it
+		function is_on_sidebar(e) {
+			if (e.target.closest?.(".body-sidebar-container")) return true;
+			if (!peeking()) return false;
+			const box = frappe.app.sidebar.wrapper.find(".body-sidebar")[0].getBoundingClientRect();
+			return e.clientX >= box.left && e.clientX < box.right && e.clientY >= box.top && e.clientY < box.bottom;
+		}
+
+		$(document).on("pointerenter", ".body-sidebar-container, .body-sidebar", (e) => {
+			clearTimeout(opening);
+			if (e.pointerType === "mouse" && !frappe.is_mobile()) opening = setTimeout(peek, OPEN_AFTER);
+		});
+		document.addEventListener(
+			"pointermove",
+			(e) => {
+				if (e.pointerType !== "mouse" || !frappe.app?.sidebar?.wrapper) return; // a lifted finger leaves too
+				if (!is_on_sidebar(e)) return leave();
+				outside = false;
+				clearTimeout(folding);
+			},
+			true
+		);
+		document.documentElement.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && leave());
 
 		document.addEventListener(
 			"pointerdown",
 			(e) => {
 				pointer = e.pointerType;
 				if (!peeking() || e.target.closest?.(".body-sidebar-container")) return;
-				clearTimeout(timer);
+				clearTimeout(folding);
 				fold();
 			},
 			true
@@ -1112,13 +1131,11 @@ frappe.provide("nexlify.themes");
 				} else if (e.target.closest(".sidebar-edge, .sidebar-collapse-arrow") && peeking()) {
 					// they keep a sidebar opened by hover open, where Frappe's own click would fold it
 					e.stopPropagation();
-					clearTimeout(timer);
+					clearTimeout(folding);
 					frappe.app.sidebar.wrapper.removeClass(PEEK);
 					frappe.app.sidebar.open();
-				} else if (e.target.closest(".body-sidebar a.item-anchor[href]") && !(e.ctrlKey || e.metaKey || e.shiftKey)) {
-					// the page a row opens is not left under the sidebar
-					clearTimeout(timer);
-					clicked = { x: e.clientX, y: e.clientY };
+				} else if (tap && e.target.closest(".body-sidebar a.item-anchor[href]")) {
+					// a finger has no leaving either: the page its row opens is not left under the sidebar
 					fold();
 				}
 			},

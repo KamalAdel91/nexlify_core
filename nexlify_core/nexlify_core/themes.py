@@ -5,10 +5,10 @@ A theme is a *business* theme (a bookkeeping app's desk: dark sidebar, white pag
 a drawing over Frappe's own surfaces), each in a light and a dark version. The
 user's choice is kept as their default `nexlify_theme`, so it follows them to every device. A user
 with no choice gets the site's default (Nexlify Theme Settings > Default Theme, else `DEFAULT`);
-"frappe" is Frappe's original look, chosen on purpose, and the `COLORED` ones are that look with the
-user's own accent, sidebar color, or both. The same settings turn the themes off for the whole
-site. The themes themselves are in public/js/nexlify_themes.bundle.js and
-public/css/nexlify_themes.bundle.css.
+"frappe" is Frappe's original look, chosen on purpose, and the `COLORED` ones are that look with an
+accent, a sidebar color, or both: the user's own, or the site's (Default Accent, Default Sidebar).
+The same settings turn the themes off for the whole site. The themes themselves are in
+public/js/nexlify_themes.bundle.js and public/css/nexlify_themes.bundle.css.
 """
 
 import re
@@ -33,9 +33,17 @@ def boot_settings():
 	default = settings.get("default_theme") or DEFAULT
 	dock_labels = settings.get("dock_labels")
 	layout = settings.get("default_layout")
+	# the site's colors show on Frappe's look and on Custom only
+	takes_colors = default in (NONE, "custom")
+	accent = settings.get("default_accent") if takes_colors else None
+	sidebar = settings.get("default_sidebar") if takes_colors else None
+	if default == NONE:
+		default = "_".join([NONE, *(["color"] if accent else []), *(["sidebar"] if sidebar else [])])
 	return {
 		"enabled": int(enabled or 0),
 		"default": default if default in THEMES else DEFAULT,
+		"accent": accent,
+		"sidebar": sidebar,
 		"dock_labels": int(dock_labels or 0),
 		"sidebar_labels": int(settings.get("sidebar_labels") or 0),
 		"pane": (settings.get("default_pane") or "Dark").lower(),
@@ -57,15 +65,19 @@ def set_theme(theme: str | None = None):
 HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
+def check_color(color):
+	if not HEX_COLOR.match(color or ""):
+		frappe.throw(_("{0} is not a color like #1a2b3c.").format(color))
+	return color.lower()
+
+
 @frappe.whitelist()
 def set_theme_colors(accent: str, sidebar: str):
 	"""Keep the user's own accent and sidebar colors, for the Custom business theme and Frappe's look in a color."""
-	for color in (accent, sidebar):
-		if not HEX_COLOR.match(color or ""):
-			frappe.throw(_("{0} is not a color like #1a2b3c.").format(color))
-	frappe.defaults.set_user_default("nexlify_accent", accent.lower())
-	frappe.defaults.set_user_default("nexlify_sidebar", sidebar.lower())
-	return {"accent": accent.lower(), "sidebar": sidebar.lower()}
+	accent, sidebar = check_color(accent), check_color(sidebar)
+	frappe.defaults.set_user_default("nexlify_accent", accent)
+	frappe.defaults.set_user_default("nexlify_sidebar", sidebar)
+	return {"accent": accent, "sidebar": sidebar}
 
 
 PANES = ("dark", "light")

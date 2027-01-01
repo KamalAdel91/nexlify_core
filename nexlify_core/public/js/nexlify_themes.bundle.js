@@ -835,13 +835,14 @@ frappe.provide("nexlify.themes");
 		return save("set_theme", { theme: stored });
 	};
 
-	// the user's own colors for the Custom business theme and Frappe's look in a color (the defaults until they pick)
+	// the user's own colors for the Custom business theme and Frappe's look in a color (until they pick: the site's,
+	// else the defaults)
 	const HEX = /^#[0-9a-f]{6}$/i;
 	T.colors = function () {
 		const d = frappe.boot.user.defaults || {};
 		return {
-			accent: HEX.test(d.nexlify_accent || "") ? d.nexlify_accent : COLOR_DEFAULTS.accent,
-			sidebar: HEX.test(d.nexlify_sidebar || "") ? d.nexlify_sidebar : COLOR_DEFAULTS.sidebar,
+			accent: HEX.test(d.nexlify_accent || "") ? d.nexlify_accent : SITE.accent || COLOR_DEFAULTS.accent,
+			sidebar: HEX.test(d.nexlify_sidebar || "") ? d.nexlify_sidebar : SITE.sidebar || COLOR_DEFAULTS.sidebar,
 		};
 	};
 

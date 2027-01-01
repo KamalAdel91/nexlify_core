@@ -7,6 +7,9 @@
   "enabled",
   "default_theme",
   "default_pane",
+  "column_break_colors",
+  "default_accent",
+  "default_sidebar",
   "section_desk",
   "default_mode",
   "column_break_desk",
@@ -41,6 +44,23 @@
    "options": "Dark\nLight",
    "depends_on": "eval:doc.enabled",
    "description": "The sidebar of the business themes (ledger to custom)."
+  },
+  {
+   "fieldname": "column_break_colors",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_accent",
+   "fieldtype": "Color",
+   "label": "Default Accent",
+   "depends_on": "eval:doc.enabled"
+  },
+  {
+   "fieldname": "default_sidebar",
+   "fieldtype": "Color",
+   "label": "Default Sidebar",
+   "depends_on": "eval:doc.enabled",
+   "description": "These two go with \"frappe\" and \"custom\"; with another theme, picking one changes it to \"custom\"."
   },
   {
    "fieldname": "section_desk",
@@ -98,7 +118,7 @@
   }
  ],
  "issingle": 1,
- "modified": "2026-12-22 12:00:00.000000",
+ "modified": "2027-01-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Nexlify Core",
  "name": "Nexlify Theme Settings",
